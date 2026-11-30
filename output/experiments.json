@@ -4,186 +4,186 @@
       "compound": "SOFT",
       "races": 25,
       "s per 20 laps per degC": -0.027,
-      "correlation": -0.27
+      "correlation": -0.262
     },
     {
       "compound": "MEDIUM",
-      "races": 80,
-      "s per 20 laps per degC": -0.002,
-      "correlation": -0.024
+      "races": 90,
+      "s per 20 laps per degC": -0.003,
+      "correlation": -0.033
     },
     {
       "compound": "HARD",
-      "races": 66,
-      "s per 20 laps per degC": -0.008,
-      "correlation": -0.136
+      "races": 83,
+      "s per 20 laps per degC": -0.003,
+      "correlation": -0.046
     }
   ],
   "team or driver wear": {
     "best setting (2023)": "team, k=100, last 20 races",
-    "2023 without": 0.7767956402808561,
-    "2023 with": 0.7484557068520219,
-    "2024-26 without": 0.9752301962962941,
-    "2024-26 with": 0.9709444139799644
+    "2023 without": 0.7700201614021763,
+    "2023 with": 0.7391604029636922,
+    "2024-26 without": 0.9710801686959949,
+    "2024-26 with": 0.9659271380646147
   },
   "robust planning (2023)": [
     {
       "variant": "wear spread + safety cars",
       "races": 20,
-      "plain plan, median s lost": 8.09,
-      "robust plan, median s lost": 4.72,
-      "plain starts on soft": 0.6,
-      "robust starts on soft": 0.6
+      "plain plan, median s lost": 4.46,
+      "robust plan, median s lost": 5.32,
+      "plain starts on soft": 0.4,
+      "robust starts on soft": 0.45
     },
     {
       "variant": "safety cars only",
       "races": 20,
-      "plain plan, median s lost": 8.09,
-      "robust plan, median s lost": 8.09,
-      "plain starts on soft": 0.6,
-      "robust starts on soft": 0.6
+      "plain plan, median s lost": 4.46,
+      "robust plan, median s lost": 4.36,
+      "plain starts on soft": 0.4,
+      "robust starts on soft": 0.45
     },
     {
       "variant": "wear spread only",
       "races": 20,
-      "plain plan, median s lost": 8.09,
-      "robust plan, median s lost": 4.72,
-      "plain starts on soft": 0.6,
-      "robust starts on soft": 0.6
+      "plain plan, median s lost": 4.46,
+      "robust plan, median s lost": 5.32,
+      "plain starts on soft": 0.4,
+      "robust starts on soft": 0.45
     }
   ],
   "stint limits from track history (2023)": [
     {
       "stint limit": "no caps",
       "races": 20,
-      "mean s lost vs best plan (lap-time model)": 3.84,
-      "stops match winner": 0.4,
-      "first stop vs winner, laps later": 9.1,
-      "starts on soft": 0.6
+      "mean s lost vs best plan (lap-time model)": 3.76,
+      "stops match winner": 0.35,
+      "first stop vs winner, laps later": 10.5,
+      "starts on soft": 0.4
     },
     {
       "stint limit": "longest stint run there",
       "races": 20,
-      "mean s lost vs best plan (lap-time model)": 4.02,
-      "stops match winner": 0.4,
-      "first stop vs winner, laps later": 7.8,
-      "starts on soft": 0.6
+      "mean s lost vs best plan (lap-time model)": 3.77,
+      "stops match winner": 0.35,
+      "first stop vs winner, laps later": 9.75,
+      "starts on soft": 0.4
     },
     {
       "stint limit": "90th percentile",
       "races": 20,
-      "mean s lost vs best plan (lap-time model)": 4.41,
-      "stops match winner": 0.5,
-      "first stop vs winner, laps later": 6.65,
-      "starts on soft": 0.6
+      "mean s lost vs best plan (lap-time model)": 4.29,
+      "stops match winner": 0.35,
+      "first stop vs winner, laps later": 8.4,
+      "starts on soft": 0.4
     },
     {
       "stint limit": "75th percentile",
       "races": 20,
-      "mean s lost vs best plan (lap-time model)": 8.41,
-      "stops match winner": 0.6,
-      "first stop vs winner, laps later": 3.8,
-      "starts on soft": 0.55
+      "mean s lost vs best plan (lap-time model)": 6.83,
+      "stops match winner": 0.55,
+      "first stop vs winner, laps later": 3.5,
+      "starts on soft": 0.45
     }
   ],
   "practice in the pit plans (2023)": [
     {
       "plan uses": "track history only",
       "races": 20,
-      "median s lost vs best plan": 2.62,
-      "mean s lost": 3.84,
-      "stops match winner": 0.4,
-      "first stop vs winner, laps later": 9.1,
-      "starts on soft": 0.6
+      "median s lost vs best plan": 2.07,
+      "mean s lost": 3.76,
+      "stops match winner": 0.35,
+      "first stop vs winner, laps later": 10.5,
+      "starts on soft": 0.4
     },
     {
       "plan uses": "+ practice, all compounds",
       "races": 20,
-      "median s lost vs best plan": 2.63,
-      "mean s lost": 4.15,
-      "stops match winner": 0.45,
-      "first stop vs winner, laps later": 8.55,
-      "starts on soft": 0.6
+      "median s lost vs best plan": 3.21,
+      "mean s lost": 4.4,
+      "stops match winner": 0.4,
+      "first stop vs winner, laps later": 8.75,
+      "starts on soft": 0.45
     },
     {
       "plan uses": "+ practice, each compound's own",
       "races": 20,
-      "median s lost vs best plan": 4.58,
-      "mean s lost": 15.03,
-      "stops match winner": 0.4,
-      "first stop vs winner, laps later": 3.05,
-      "starts on soft": 0.65
+      "median s lost vs best plan": 4.65,
+      "mean s lost": 15.73,
+      "stops match winner": 0.45,
+      "first stop vs winner, laps later": 1.9,
+      "starts on soft": 0.75
     },
     {
       "plan uses": "+ practice, each compound's own (stronger)",
       "races": 20,
-      "median s lost vs best plan": 8.23,
-      "mean s lost": 17.85,
+      "median s lost vs best plan": 9.48,
+      "mean s lost": 18.42,
       "stops match winner": 0.45,
-      "first stop vs winner, laps later": 0.45,
-      "starts on soft": 0.65
+      "first stop vs winner, laps later": -0.5,
+      "starts on soft": 0.8
     }
   ],
   "new tracks (2024-26)": [
     {
       "track": "no history",
       "stints": 67,
-      "typical": 1.403,
-      "track_history": 1.403,
-      "weekend": 1.432
+      "typical": 1.385,
+      "track_history": 1.385,
+      "weekend": 1.423
     },
     {
       "track": "raced before",
       "stints": 1568,
-      "typical": 0.986,
-      "track_history": 0.957,
-      "weekend": 0.93
+      "typical": 0.993,
+      "track_history": 0.953,
+      "weekend": 0.925
     }
   ],
   "practice session weights": {
     "best weights (2023)": {
-      "FP1": 1,
+      "FP1": 0.5,
       "FP2": 1.0,
       "FP3": 0,
       "S": 1
     },
-    "2023 equal": 0.756701934221098,
-    "2023 best": 0.747207421798952,
-    "2024-26 equal": 0.9501182762016895,
-    "2024-26 best": 0.9490437666734846
+    "2023 equal": 0.7552517719974742,
+    "2023 best": 0.7467272774539507,
+    "2024-26 equal": 0.9452955966921515,
+    "2024-26 best": 0.9404574030812461
   },
   "Pirelli compound choices": {
     "2023": {
-      "label-based": 0.7767956402808561,
-      "rubber-matched": 0.7826659000098962,
+      "label-based": 0.7700201614021763,
+      "rubber-matched": 0.7750517529112253,
       "races where Pirelli changed compounds": 9,
-      "...label-based there": 0.8038096021824703,
-      "...rubber-matched there": 0.8179980753082128
+      "...label-based there": 0.7830576576145005,
+      "...rubber-matched there": 0.8040963610178123
     },
     "2024-26": {
-      "label-based": 0.9752301962962941,
-      "rubber-matched": 0.9750172704856406,
+      "label-based": 0.9710801686959949,
+      "rubber-matched": 0.971779900327398,
       "races where Pirelli changed compounds": 14,
-      "...label-based there": 1.0837333960965154,
-      "...rubber-matched there": 1.1117027318517376
+      "...label-based there": 1.0817898587376278,
+      "...rubber-matched there": 1.1169019230863493
     },
     "median s lost after 20 laps, by rubber": {
-      "13in C1": 0.2,
-      "13in C2": 0.84,
-      "13in C3": 0.83,
-      "13in C4": 0.86,
-      "13in C5": -0.03,
-      "18in C0": 0.77,
-      "18in C1": 1.47,
+      "13in C1": 0.21,
+      "13in C2": 0.85,
+      "13in C3": 0.8,
+      "13in C4": 0.84,
+      "13in C5": 0.01,
+      "18in C0": 0.79,
+      "18in C1": 1.48,
       "18in C2": 1.06,
-      "18in C3": 0.99,
-      "18in C4": 1.11,
-      "18in C5": 0.78,
-      "2026 C1": 1.31,
-      "2026 C2": 0.94,
-      "2026 C3": 1.13,
-      "2026 C4": 0.93,
-      "2026 C5": 0.34
+      "18in C3": 1.0,
+      "18in C4": 1.09,
+      "18in C5": 0.83,
+      "2026 C1": 1.32,
+      "2026 C2": 0.96,
+      "2026 C3": 1.12,
+      "2026 C4": 0.94,
+      "2026 C5": 0.4
     }
   },
   "noise floor (2024-26)": {
@@ -191,5 +191,20 @@
     "teammate pairs": 158,
     "unpredictable part, s per 20 laps (all pairs)": 0.5983580303994138,
     "unpredictable part, s per 20 laps (teammates)": 0.6176812756068043
+  },
+  "race replay choices (2023)": {
+    "drivers replayed": 165,
+    "average finish": {
+      "team": 5.33,
+      "model": 5.22,
+      "sc3": 4.95,
+      "sc6": 4.85,
+      "sc10": 4.85,
+      "sc15": 4.87,
+      "hindsight": 5.08,
+      "life_0.5": 5.34,
+      "life_0.75": 5.27,
+      "life_0.9": 5.22
+    }
   }
 }

@@ -1,5 +1,5 @@
 """Re-runs the improvement ideas described in the README ("What I tried") and the noise-floor
-analysis. Needs the lap data from run.py first. About 5 minutes.
+analysis. Needs the lap data from run.py first. About 8 minutes.
 
     python experiments.py
 """
@@ -30,6 +30,7 @@ if __name__ == "__main__":
             pd.read_csv(out / "stint_forecasts_validation.csv"), hold),
         "Pirelli compound choices": experiments.pirelli_compounds(c, runs, params, RIDGE, TRACK_K),
         "noise floor (2024-26)": experiments.noise_floor(hold),
+        "race replay choices (2023)": experiments.replay_choices(d, c, RIDGE, TRACK_K),
     }
     (out / "experiments.json").write_text(json.dumps(res, indent=2, default=float))
     print(json.dumps(res, indent=2, default=float))

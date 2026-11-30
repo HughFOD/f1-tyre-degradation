@@ -195,3 +195,17 @@ def pirelli_compounds(c: pd.DataFrame, runs: pd.DataFrame, params: pd.DataFrame,
     out["median s lost after 20 laps, by rubber"] = {
         f"{g} {cc}": round(float(v), 2) for (g, cc), v in t.groupby(["generation", "compound"])["loss20"].median().items()}
     return out
+
+
+def replay_choices(d: pd.DataFrame, c: pd.DataFrame, ridge: float, k: float) -> dict:
+    """Choices made inside the race replay on 2023 only: how many laps ahead of a planned stop a
+    safety car should trigger an early stop, and whether tyre-life limits (the lap by which 50%,
+    75% or 90% of earlier stints on that compound at that track had been pitted, Kaplan-Meier)
+    help plans. Average finishing position of the replayed top-10 finishers; lower is better."""
+    from . import life, replay
+    glob = forecast.typical(model.fit_all(c, ridge=1.0))
+    pairs = replay.passing_pairs(d, c, ridge, glob)
+    r = replay.evaluate(d, c, [2023], ridge, k, replay.pass_model(pairs[pairs["year"] < 2023]),
+                        life_stints=life.stints(d), life_q=(0.5, 0.75, 0.9), sc_windows=(3, 6, 10, 15))
+    cols = [x for x in r.columns if x.endswith("_position") and x != "actual_position"]
+    return {"drivers replayed": len(r), "average finish": {x[:-9]: round(float(r[x].mean()), 2) for x in cols}}

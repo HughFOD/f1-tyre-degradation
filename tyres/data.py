@@ -25,8 +25,10 @@ def download(seasons=SEASONS, raw: Path = RAW) -> None:
     for y in seasons:
         dest = raw / str(y)
         if not dest.exists():
-            subprocess.run(["git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse",
-                            f"https://github.com/TracingInsights/{y}", str(dest)], check=True)
+            got = subprocess.run(["git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse",
+                                  f"https://github.com/TracingInsights/{y}", str(dest)])
+            if got.returncode:                 # that season's data isn't published yet
+                continue
             subprocess.run(["git", "sparse-checkout", "set", "--no-cone",
                             *[f"/*/{s}/{f}" for s in SESSIONS for f in FILES]], cwd=dest, check=True)
         else:
@@ -35,6 +37,21 @@ def download(seasons=SEASONS, raw: Path = RAW) -> None:
 
 def _flag(v) -> bool:
     return v not in (None, "None", "", False, "False") and not (isinstance(v, float) and np.isnan(v))
+
+
+HARDNESS = ["SUPERHARD", "HARD", "MEDIUM", "SOFT", "SUPERSOFT", "ULTRASOFT", "HYPERSOFT"]
+
+
+def relative_compounds(comp: pd.Series, old_names: bool = False) -> pd.Series:
+    """Before 2019 each compound had its own name (hypersoft to superhard), so 'SOFT' could be the
+    hardest tyre of a weekend. Relabel a weekend's dry tyres hardest to softest as HARD, MEDIUM,
+    SOFT, which is what the labels have meant since 2019 (where this changes nothing)."""
+    used = [c for c in HARDNESS if c in set(comp.dropna())]
+    if used == ["HARD", "MEDIUM", "SOFT"]:
+        return comp
+    if len(used) != 3:          # can't tell which is which (e.g. a practice session with two of them)
+        return comp.where(~comp.isin(HARDNESS), "UNKNOWN") if old_names else comp
+    return comp.replace(dict(zip(used, DRY[::-1])))
 
 
 def _race(folder: Path, year: int, session: str = "R") -> pd.DataFrame:
@@ -52,6 +69,7 @@ def _race(folder: Path, year: int, session: str = "R") -> pd.DataFrame:
     d["status"] = d["status"].astype(str)
     d = d.rename(columns={"drv": "driver", "time": "lap_time", "life": "tyre_age", "wTT": "track_temp",
                           "sesT": "session_time"})
+    d["compound"] = relative_compounds(d["compound"], old_names=year < 2019)
     d["year"] = year
     d["session"] = session
     d["race"] = folder.parent.name

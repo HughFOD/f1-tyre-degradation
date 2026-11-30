@@ -62,7 +62,7 @@ def stats() -> dict:
            for f in ("fuel_only", "typical", "track_history", "weekend", "hindsight")}
     st = s["strategy_holdout"]
     return {"err": err, "floor": s["noise_floor_holdout"]["unpredictable part, s per 20 laps (all pairs)"],
-            "stints": int(len(w)), "ranges": s["ranges_holdout"], "strategy": st,
+            "stints": int(len(w)), "ranges": s["ranges_holdout"], "strategy": st, "replay": s["replay_holdout"],
             "rubber": x["Pirelli compound choices"]["median s lost after 20 laps, by rubber"],
             "races": int(pd.read_csv(OUT / "wear_by_race.csv")["race_id"].nunique()),
             "long_runs": int(len(pd.read_csv(OUT / "long_runs.csv")))}
@@ -248,10 +248,11 @@ def build() -> str:
     data, st = explorer_data(), stats()
     sg = st["strategy"]
     rg = st["ranges"]
+    rp = st["replay"]
     ideas = [
         ("This weekend's practice long runs", "Kept", "Shifting the forecast by how Friday's race simulations went cut the error from "
          f"{st['err']['track_history']:.3f} to {st['err']['weekend']:.3f} s, better in every season and on every compound."),
-        ("One more season of history (2018)", "Kept", "Forecasts about the same; pit plans lost less time (median 9.5 to 7.8 s)."),
+        ("One more season of history (2018)", "Kept", "Forecasts about the same; pit plans lost less time (median 9.5 to 7.6 s), once its tyre names were fixed (in 2018 \"soft\" was a fixed compound, often the hardest one that weekend)."),
         ("Pirelli's compound choices", "Didn't help", "Matching each tyre to the same rubber's history at that track was slightly worse, "
          "because Pirelli already picks compounds so that soft, medium and hard behave alike at every circuit."),
         ("Track temperature", "Didn't help", "At the same track, hotter races showed no more wear."),
@@ -261,6 +262,12 @@ def build() -> str:
         ("Practice data in the pit plans", "Trade-off", "Plans pit when winners do, but the lap-time model calls them slower."),
         ("Capping stints at what teams have run", "Trade-off", "Plans look more like the winners', and slower to the model."),
         ("Weighting practice sessions differently", "No change", "About a thousandth of a second."),
+        ("Stopping early for a safety car", "Kept", "If a safety car or VSC comes out within 10 laps of a planned stop, stop then. "
+         f"Chosen on 2023; on 2024 to 2026 it gained {rp['average finish, model plan'] - rp['average finish, model plan + safety-car rule']:.2f} places on average."),
+        ("Tyre-life limits from when teams pitted", "Didn't help", "Capping stints at the age most earlier stints there had reached "
+         "made finishing positions no better on 2023."),
+        ("Pirelli's track ratings", "Not tested", "Only two seasons exist in a usable form, too few to test fairly."),
+        ("Wet races", "Not tested", "Too few: about one or two a season. Intermediates barely wear anyway; the drying track matters more."),
     ]
     idea_rows = "".join(f'<tr><th scope="row">{a}</th><td><span class="verdict">{b}.</span>{c}</td></tr>' for a, b, c in ideas)
     body = f"""
@@ -307,7 +314,7 @@ that weekend's practice, then compared with what happened. The error below is fo
 on the same compound and at the same tyre ages still differ by that much, from how hard each driver pushed and from traffic.
 Fitting on the race itself gets close to that line, so only about a third of the remaining error could ever be won back.</p>
 <p>Each forecast also comes with a range meant to hold 80% of the time. It held {100 * rg['inside 80% range']:.0f}% of the time,
-and {100 * rg['by compound']['SOFT']:.0f}% on softs, so read them as roughly three-in-four ranges.</p>
+and {100 * rg['by compound']['SOFT']:.0f}% on softs, so treat them as slightly narrower than they claim.</p>
 </div>
 </section>
 
@@ -326,7 +333,30 @@ the tyres really wore that day.</p>
 <p>The soft tyre is the weak spot. In clean-air lap times, new softs are barely quicker than hards, so the model sees little
 reason to avoid them. Teams know softs also grain, overheat and drop off a cliff, which costs track position rather than lap time.
 Whenever extra data nudged the plans toward what teams actually do, the lap-time model scored the result as slower.
-A model built on lap times alone can't settle that argument: the next step is to score plans on finishing position.</p>
+A model built on lap times alone can't settle that argument, so I scored the plans on finishing position too.</p>
+</div>
+</section>
+
+<section id="replay">
+<div class="read">
+<h2>Where would they have finished?</h2>
+<p>For every top-10 finisher in {rp['races']} dry races from 2024 to 2026, I re-ran their race lap by lap with a different plan,
+while the other 19 cars drove exactly as they really did. Catching the car ahead isn't enough to pass it: the replayed car needs
+the pace advantage that real passes at that track have needed, learned from about 30,000 laps of close following. Monaco
+asks for twice the advantage Bahrain does.</p>
+</div>
+<div class="facts">
+  <div class="fact"><div class="big">{rp["average finish, model plan"]:.2f}</div><p>average finish with the model's pre-race plan, against
+  {rp["average finish, team's real plan"]:.2f} with the team's own. On position the soft-tyre problem barely costs anything.</p></div>
+  <div class="fact"><div class="big">{rp["average finish, model plan + safety-car rule"]:.2f}</div><p>with one rule added: if a safety car
+  comes out within 10 laps of a planned stop, stop then. It beat the team's plan for {100 * rp["model + SC rule beats team plan"]:.0f}% of drivers
+  and lost for {100 * rp["model + SC rule loses to team plan"]:.0f}%.</p></div>
+  <div class="fact"><div class="big">{100 * rp["team plan replay within 1 place of the real result"]:.0f}%</div><p>of drivers finish within one
+  place of their real result when their team's real plan is replayed: a rough check that the replay behaves like a race.</p></div>
+</div>
+<div class="read" style="margin-top:28px">
+<p>Two cautions. The other cars don't react to the replayed one, so undercuts and covering stops aren't in it. And the replay uses
+the same wear model as the plans, which still favours the model a little.</p>
 </div>
 </section>
 

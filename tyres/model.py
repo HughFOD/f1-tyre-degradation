@@ -56,6 +56,7 @@ def fit_race(c: pd.DataFrame, ridge: float = 1.0, curvature: bool = True, prior:
         out[f"laps_{k}"] = int(used.get(k, 0))
     resid = y - X @ beta
     out["rmse"] = float(np.sqrt(np.mean(resid ** 2)))
+    out["pace"] = {k[5:]: float(v) for k, v in p.items() if k.startswith("pace_")}   # each driver's level
     return out
 
 
@@ -68,6 +69,7 @@ def fit_all(c: pd.DataFrame, prior: dict | None = None, **kw) -> pd.DataFrame:
         if g["compound"].nunique() < 2 or len(g) < 200:
             continue
         r = fit_race(g, prior=prior, **kw)
+        r.pop("pace")                      # per-driver levels aren't needed in the per-race table
         r.update(race_id=rid, year=year, race=race, track_temp=g["track_temp"].median(),
                  total_laps=int(g["total_laps"].iloc[0]))
         rows.append(r)

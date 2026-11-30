@@ -122,3 +122,54 @@ def test_ranges_use_only_earlier_seasons():
     assert out.loc[out["year"] == 2023, "range_low"].isna().all()      # nothing earlier to learn from
     width = (out["range_high"] - out["range_low"]).dropna()
     assert (width < 0.2).all()                                          # built from 2023's small misses only
+
+
+def _two_car_race(laps=20, gap=0.2, slow_by=0.5):
+    """Car A leads car B by `gap` s and laps `slow_by` s slower; both on mediums, no stops."""
+    import pandas as pd
+    rows = []
+    for drv, start, lt in (("A", 0.0, 90 + slow_by), ("B", gap, 90.0)):
+        for lap in range(1, laps + 1):
+            t = 100 + start + (90 + slow_by) + lt * (lap - 1)         # same first lap, so B starts behind
+            rows.append(dict(driver=drv, lap=lap, lap_time=lt, session_time=t,
+                             compound="MEDIUM", stint=1, pos=1 if drv == "A" else 2, status="1",
+                             pit_in=False, pit_out=False))
+    return pd.DataFrame(rows)
+
+
+def _flat_params():
+    from tyres import model
+    p = {k: 0.0 for k in model.PARAMS}
+    p["pace"] = {"A": 90.5, "B": 90.0}
+    return p
+
+
+def test_replay_needs_pace_to_pass():
+    from tyres import replay
+    race = _two_car_race()
+    hard = {"slope": 1.0, "intercept": {}, "default": -50.0}     # passing all but impossible
+    easy = {"slope": 1.0, "intercept": {}, "default": 50.0}      # any car alongside gets by
+    stuck = replay.replay(race, "B", [("MEDIUM", 20)], _flat_params(), 20, hard, "x")
+    free = replay.replay(race, "B", [("MEDIUM", 20)], _flat_params(), 20, easy, "x")
+    assert stuck["position"] == 2 and stuck["stuck_laps"] > 10
+    assert free["position"] == 1
+
+
+def test_safety_car_moves_the_stop():
+    from tyres import replay
+    race = _two_car_race(laps=30, gap=60)                        # no traffic
+    race.loc[race["lap"].between(8, 9), "status"] = "4"          # safety car on laps 8-9
+    plan = [("MEDIUM", 15), ("HARD", 15)]
+    easy = {"slope": 1.0, "intercept": {}, "default": 50.0}
+    base = replay.replay(race, "B", plan, _flat_params(), 20, easy, "x")
+    early = replay.replay(race, "B", plan, _flat_params(), 20, easy, "x", sc_window=10)
+    assert early["time"] < base["time"]                          # half-price stop under the SC
+
+
+def test_2018_names_become_relative():
+    import pandas as pd
+    from tyres import data
+    s = pd.Series(["SOFT", "ULTRASOFT", "SUPERSOFT", "INTERMEDIATE", None])
+    assert data.relative_compounds(s).tolist() == ["HARD", "SOFT", "MEDIUM", "INTERMEDIATE", None]
+    same = pd.Series(["HARD", "MEDIUM", "SOFT"])
+    assert data.relative_compounds(same).tolist() == ["HARD", "MEDIUM", "SOFT"]

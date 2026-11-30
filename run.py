@@ -8,7 +8,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from tyres import data, forecast, model, report, strategy
+from tyres import data, forecast, model, replay, report, strategy
 
 # Chosen on 2023 only (validation). 2024-2026 is the holdout.
 MIN_GAP = 2.0      # seconds behind the car ahead for a lap to count as clean air
@@ -16,6 +16,8 @@ RIDGE = 300        # how strongly a race's estimates are pulled toward typical v
 TRACK_K = 0.3      # how much a track's own history is trusted vs the typical race
 WEEKEND = {"beta": 0.15, "k": 10}   # how much this weekend's practice/sprint long runs shift it
 VALIDATION, HOLDOUT = [2023], [2024, 2025, 2026]
+SC_WINDOW = 10                 # pit early if an SC/VSC comes out within this many laps of a stop (chosen on 2023)
+RANGE_HISTORY = [2021, 2022]   # forecast too, only so later seasons' ranges have more misses to learn from
 
 
 def main():
@@ -39,9 +41,14 @@ def main():
     params = forecast.race_params(c, glob, RIDGE)
     params.to_csv(out / "wear_by_race.csv", index=False)
     summary = {}
-    both = forecast.add_weekend(forecast.walk_forward(c, VALIDATION + HOLDOUT, RIDGE, TRACK_K, runs=runs), **WEEKEND)
-    both = forecast.add_ranges(both)                  # each season's ranges from earlier seasons' misses
+    # Forecast every season from 2021 on: 2021-22 are only used to build the ranges for later seasons.
+    both = forecast.add_weekend(forecast.walk_forward(c, RANGE_HISTORY + VALIDATION + HOLDOUT, RIDGE, TRACK_K,
+                                                      runs=runs), **WEEKEND)
+    both = forecast.add_ranges(both)                  # each season's ranges from all earlier seasons' misses
     summary["ranges_holdout"] = forecast.range_coverage(both[both["year"].isin(HOLDOUT)])
+    miss = both["slope"] - both["weekend"]          # every season's misses, for live.py's ranges
+    (out / "ranges.json").write_text(json.dumps(
+        {k: [float(x) for x in np.quantile(miss[both["compound"] == k], [0.1, 0.9])] for k in model.COMPOUNDS}))
     for name, yrs in (("validation", VALIDATION), ("holdout", HOLDOUT)):
         w = both[both["year"].isin(yrs)]
         w.to_csv(out / f"stint_forecasts_{name}.csv", index=False)
@@ -80,6 +87,23 @@ def main():
         }
         if name == "holdout":
             report.first_stops(e, img / "first_stop.png")
+
+    print("    ... and by finishing position: replaying each top-10 finisher's race with other plans")
+    pairs = replay.passing_pairs(d, c, RIDGE, glob)
+    for name, yrs in (("validation", VALIDATION), ("holdout", HOLDOUT)):
+        passing = replay.pass_model(pairs[pairs["year"] < min(yrs)])     # passing learned from earlier seasons
+        r = replay.evaluate(d, c, yrs, RIDGE, TRACK_K, passing, sc_windows=(SC_WINDOW,))
+        r.to_csv(out / f"replay_{name}.csv", index=False)
+        sc = f"sc{SC_WINDOW}"
+        summary[f"replay_{name}"] = {
+            "drivers replayed": len(r), "races": int(r["race_id"].nunique()),
+            "team plan replay within 1 place of the real result": round(float(((r["team_position"] - r["actual_position"]).abs() <= 1).mean()), 2),
+            **{f"average finish, {lab}": round(float(r[f"{col}_position"].mean()), 2) for lab, col in
+               (("team's real plan", "team"), ("model plan", "model"), ("model plan + safety-car rule", sc),
+                ("best plan in hindsight", "hindsight"))},
+            "model + SC rule beats team plan": round(float((r[f"{sc}_position"] < r["team_position"]).mean()), 2),
+            "model + SC rule loses to team plan": round(float((r[f"{sc}_position"] > r["team_position"]).mean()), 2),
+        }
 
     print("4/4 Charts ...")
     # Headline chart: the lowest- and highest-wear 2026 dry races with reliable estimates
