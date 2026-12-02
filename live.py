@@ -30,7 +30,7 @@ def slug(race: str) -> str:
 def weekends(year: int, raw: Path = data.RAW):
     """(round folder, race name, practice sessions present, race present) for each weekend."""
     for ev in sorted((raw / str(year)).glob("*")):
-        if not ev.is_dir():
+        if not ev.is_dir() or ev.name.startswith(".") or "testing" in ev.name.lower():   # testing: practice, no race
             continue
         have = {tag: (ev / f / "session_laptimes.json").exists() for f, tag in data.SESSIONS.items()}
         yield ev, ev.name, [t for t, ok in have.items() if ok and t != "R"], have.get("R", False)

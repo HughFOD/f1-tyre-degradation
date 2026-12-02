@@ -32,7 +32,9 @@ def download(seasons=SEASONS, raw: Path = RAW) -> None:
             subprocess.run(["git", "sparse-checkout", "set", "--no-cone",
                             *[f"/*/{s}/{f}" for s in SESSIONS for f in FILES]], cwd=dest, check=True)
         else:
-            subprocess.run(["git", "pull", "-q", "--depth", "1"], cwd=dest, check=False)
+            # a shallow clone can't always fast-forward, so fetch the latest and move to it
+            subprocess.run(["git", "fetch", "-q", "--depth", "1", "origin"], cwd=dest, check=False)
+            subprocess.run(["git", "reset", "-q", "--hard", "FETCH_HEAD"], cwd=dest, check=False)
 
 
 def _flag(v) -> bool:
