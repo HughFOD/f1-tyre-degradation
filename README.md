@@ -158,7 +158,7 @@ The pattern in the last rows is the heart of the project. Whenever data pulls th
 
 ## Live forecasts
 
-`live.py` makes a forecast for each race weekend once practice has run and before the race: each compound's expected wear with its 80% range, and the pit plan. It writes it to `forecasts/<year>/<race>.json` with the UTC time it was made and never overwrites it, so the git history shows it existed before the race. After the race, `python live.py score` adds how far off it was. `.github/workflows/live.yml` runs both every 6 hours from Friday to Monday. The first live forecast will be the 2026 season finale in Abu Dhabi.
+`live.py` makes a forecast for each race weekend once its last practice session (FP3, or the sprint on sprint weekends) is in and before the race: each compound's expected wear with its 80% range, and the pit plan. It writes it to `forecasts/<year>/<race>.json` with the UTC time it was made and never overwrites it, so the git history shows it existed before the race. After the race, `python live.py score` adds how far off it was. `.github/workflows/live.yml` runs both every 6 hours from Friday to Monday. The first live forecast will be the 2026 season finale in Abu Dhabi.
 
 ## Run it
 

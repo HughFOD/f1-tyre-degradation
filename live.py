@@ -1,6 +1,6 @@
 """Timestamped tyre forecasts made before each race, scored after it.
 
-    python live.py forecast [--year 2027]   # forecast every weekend that has practice but no race yet (default: this year)
+    python live.py forecast [--year 2027]   # forecast each weekend once its last practice (FP3 or the sprint) is in, before the race
     python live.py score    [--year 2027]   # score every saved forecast whose race has now happened
 
 A forecast is written once to forecasts/<year>/<round>-<race>.json with the UTC time it was made
@@ -120,7 +120,8 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     for ev, race, practice, raced in weekends(a.year):
         path = folder / f"{slug(ev.name)}.json"
-        if a.what == "forecast" and practice and not raced and not path.exists():
+        last_practice_done = "FP3" in practice or "S" in practice      # FP3, or the sprint on sprint weekends
+        if a.what == "forecast" and last_practice_done and not raced and not path.exists():
             path.write_text(json.dumps(make_forecast(a.year, ev, race, c, d), indent=1))
             print("forecast", path)
         elif a.what == "score" and raced and path.exists():
