@@ -374,6 +374,7 @@ project, not associated with Formula 1 or Pirelli.</p>
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>How fast do F1 tyres wear out? | Hugh O'Donnell</title>
+<meta property="og:title" content="How fast do F1 tyres wear out?"><meta property="og:description" content="Tyre wear separated from fuel burn for every F1 race since 2018, forecast before each race, and tested on pit strategy."><meta property="og:image" content="https://hughod.com/f1-tyre-degradation/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://hughod.com/f1-tyre-degradation/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Tyre wear separated from fuel burn for every F1 race since 2018, forecast before each race, and tested on pit strategy.">
 <link rel="canonical" href="{SITE}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
