@@ -3,7 +3,7 @@
 name: live forecasts
 on:
   schedule:
-    - cron: "17 */6 * * 5,6,0,1"     # every 6 hours, Friday to Monday (UTC)
+    - cron: "17 */3 * * 5,6,0,1"     # every 3 hours, Friday to Monday (UTC); GitHub skips some scheduled runs
   workflow_dispatch:
 permissions:
   contents: write
