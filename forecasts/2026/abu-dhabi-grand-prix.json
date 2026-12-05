@@ -1,0 +1,68 @@
+{
+ "race": "Abu Dhabi Grand Prix",
+ "year": 2026,
+ "track": "Abu Dhabi Grand Prix",
+ "made_at_utc": "2026-12-05T17:31:40+00:00",
+ "uses": {
+  "races before this one": 188,
+  "practice long runs this weekend": 29
+ },
+ "tyres": {
+  "SOFT": {
+   "time lost to wear after 10 / 20 / 30 laps (s)": [
+    0.48,
+    1.09,
+    1.81
+   ],
+   "20-lap stint trend (s/lap)": 0.002,
+   "80% range": [
+    -0.079,
+    0.122
+   ]
+  },
+  "MEDIUM": {
+   "time lost to wear after 10 / 20 / 30 laps (s)": [
+    0.86,
+    1.75,
+    2.7
+   ],
+   "20-lap stint trend (s/lap)": 0.035,
+   "80% range": [
+    -0.02,
+    0.122
+   ]
+  },
+  "HARD": {
+   "time lost to wear after 10 / 20 / 30 laps (s)": [
+    0.59,
+    1.19,
+    1.77
+   ],
+   "20-lap stint trend (s/lap)": 0.006,
+   "80% range": [
+    -0.045,
+    0.078
+   ]
+  }
+ },
+ "plan": {
+  "stints": [
+   "SOFT 29 laps",
+   "HARD 29 laps"
+  ],
+  "pit loss used (s)": 22.8,
+  "safety car rule": "if a safety car or VSC comes out within 10 laps of a planned stop, stop then"
+ },
+ "params": {
+  "fuel": -0.05319319432279111,
+  "offset_SOFT": -0.06776327733986652,
+  "wear_SOFT": 0.04248554410403905,
+  "curve_SOFT": 0.0596742520102775,
+  "offset_MEDIUM": -0.11442547524983059,
+  "wear_MEDIUM": 0.08336277723115178,
+  "curve_MEDIUM": 0.021701328990825202,
+  "offset_HARD": 0.0,
+  "wear_HARD": 0.05961532496498181,
+  "curve_HARD": -0.001640083983351863
+ }
+}
