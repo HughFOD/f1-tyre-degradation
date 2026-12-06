@@ -39,7 +39,8 @@ def explorer_data() -> list:
     e["track"] = [_track_label(r, y) for r, y in zip(e["race"], e["year"])]
     e = e.sort_values(["year", "race_id"]).groupby("track").tail(1)
     out = []
-    for _, r in e.sort_values("track").iterrows():
+    e["round"] = e["race_id"].str.split("-").str[-1].astype(int)
+    for _, r in e.sort_values("round").iterrows():      # calendar order, by each track's latest race
         a = alloc[(alloc["year"] == r["year"]) & (alloc["race"] == r["race"])]
         out.append({
             "track": r["track"], "race": r["race"], "year": int(r["year"]), "laps": int(r["laps"]),
