@@ -64,5 +64,25 @@
   "offset_HARD": 0.0,
   "wear_HARD": 0.05961532496498181,
   "curve_HARD": -0.001640083983351863
+ },
+ "after the race": {
+  "scored_at_utc": "2026-12-06T20:28:53+00:00",
+  "stints": {
+   "HARD": {
+    "count": 1,
+    "median miss over 20 laps (s)": 1.57,
+    "share inside 80% range": 0.0
+   },
+   "MEDIUM": {
+    "count": 11,
+    "median miss over 20 laps (s)": 0.29,
+    "share inside 80% range": 0.91
+   },
+   "SOFT": {
+    "count": 18,
+    "median miss over 20 laps (s)": 0.35,
+    "share inside 80% range": 0.89
+   }
+  }
  }
 }
