@@ -197,15 +197,24 @@ def pirelli_compounds(c: pd.DataFrame, runs: pd.DataFrame, params: pd.DataFrame,
     return out
 
 
-def replay_choices(d: pd.DataFrame, c: pd.DataFrame, ridge: float, k: float) -> dict:
-    """Choices made inside the race replay on 2023 only: how many laps ahead of a planned stop a
-    safety car should trigger an early stop, and whether tyre-life limits (the lap by which 50%,
-    75% or 90% of earlier stints on that compound at that track had been pitted, Kaplan-Meier)
-    help plans. Average finishing position of the replayed top-10 finishers; lower is better."""
+def replay_choices(d: pd.DataFrame, c: pd.DataFrame, ridge: float, k: float, years=(2021, 2022, 2023)) -> dict:
+    """Choices made inside the race replay on seasons before the 2024-26 test: how many laps ahead of a
+    planned stop a safety car should trigger an early stop, and whether tyre-life limits (the lap by
+    which 50%, 75% or 90% of earlier stints on that compound at that track had been pitted,
+    Kaplan-Meier) help plans. Each season's overtaking model is learned only from seasons before it.
+    Average finishing position of the replayed top-10 finishers; lower is better."""
     from . import life, replay
-    glob = forecast.typical(model.fit_all(c, ridge=1.0))
-    pairs = replay.passing_pairs(d, c, ridge, glob)
-    r = replay.evaluate(d, c, [2023], ridge, k, replay.pass_model(pairs[pairs["year"] < 2023]),
-                        life_stints=life.stints(d), life_q=(0.5, 0.75, 0.9), sc_windows=(3, 6, 10, 15))
+    windows = (3, 6, 10, 15, 20)
+    parts = []
+    for y in years:
+        early = c[c["year"] < y]
+        pairs = replay.passing_pairs(d[d["year"] < y], early, ridge, forecast.typical(model.fit_all(early, ridge=1.0)))
+        parts.append(replay.evaluate(d, c, [y], ridge, k, replay.pass_model(pairs), life_stints=life.stints(d),
+                                     life_q=(0.5, 0.75, 0.9), sc_windows=windows))
+    r = pd.concat(parts, ignore_index=True)
     cols = [x for x in r.columns if x.endswith("_position") and x != "actual_position"]
-    return {"drivers replayed": len(r), "average finish": {x[:-9]: round(float(r[x].mean()), 2) for x in cols}}
+    changed = {w: int(sum((g[f"sc{w}_time"] != g["model_time"]).any() for _, g in r.groupby("race_id"))) for w in windows}
+    return {"seasons": list(years), "drivers replayed": len(r), "races": int(r["race_id"].nunique()),
+            "average finish": {x[:-9]: round(float(r[x].mean()), 3) for x in cols},
+            "average finish by season": {int(y): {x[:-9]: round(float(g[x].mean()), 2) for x in cols} for y, g in r.groupby("year")},
+            "races where the SC rule changed anything, by window": changed}

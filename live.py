@@ -3,7 +3,7 @@
     python live.py forecast [--year 2027]   # forecast each weekend once its last practice (FP3 or the sprint) is in, before the race
     python live.py score    [--year 2027]   # score every saved forecast whose race has now happened
 
-A forecast is written once to forecasts/<year>/<round>-<race>.json with the UTC time it was made
+A forecast is written once to forecasts/<year>/<round>-<race>.json (round 01, 02, ...) with the UTC time it was made
 and is never overwritten, so the git history proves it existed before the race. Scoring adds an
 "after the race" section to the same file. Settings are the ones chosen in run.py.
 """
@@ -27,13 +27,27 @@ def slug(race: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", race.lower()).strip("-")
 
 
+def first_session(ev: Path) -> str:
+    """Date of the weekend's earliest session that has been published (ISO text sorts by time)."""
+    dates = []
+    for f in data.SESSIONS:
+        info = ev / f / "session_info.json"
+        if info.exists():
+            try:
+                dates.append(json.loads(info.read_text()).get("t0_date") or "")
+            except ValueError:
+                pass
+    return min([x for x in dates if x], default="9999")
+
+
 def weekends(year: int, raw: Path = data.RAW):
-    """(round folder, race name, practice sessions present, race present) for each weekend."""
-    for ev in sorted((raw / str(year)).glob("*")):
-        if not ev.is_dir() or ev.name.startswith(".") or "testing" in ev.name.lower():   # testing: practice, no race
-            continue
+    """(folder, race name, practice sessions present, race present, round) for each weekend, in
+    calendar order. The round is the weekend's place in the season by its first session date."""
+    evs = [ev for ev in (raw / str(year)).glob("*")
+           if ev.is_dir() and not ev.name.startswith(".") and "testing" not in ev.name.lower()]
+    for rnd, ev in enumerate(sorted(evs, key=first_session), start=1):
         have = {tag: (ev / f / "session_laptimes.json").exists() for f, tag in data.SESSIONS.items()}
-        yield ev, ev.name, [t for t, ok in have.items() if ok and t != "R"], have.get("R", False)
+        yield ev, ev.name, [t for t, ok in have.items() if ok and t != "R"], have.get("R", False), rnd
 
 
 def practice_runs(ev: Path, year: int, race_id: str) -> pd.DataFrame:
@@ -82,7 +96,19 @@ def make_forecast(year: int, ev: Path, race: str, c: pd.DataFrame, d: pd.DataFra
     }
 
 
-def score_one(f: dict, c: pd.DataFrame) -> dict | None:
+def top10_plans(f: dict, d: pd.DataFrame) -> list:
+    """What the top 10 actually ran: finishing position, driver and stints like 'S14 > M20 > S24'."""
+    from tyres import replay
+    race = d[(d["year"] == f["year"]) & (d["race"] == f["race"])]
+    if race.empty:
+        return []
+    last = race[race["lap"] == race["lap"].max()].sort_values("pos").head(10)
+    return [{"position": int(p), "driver": drv,
+             "plan": " > ".join(f"{str(x)[0]}{n}" for x, n in replay.actual_plan(race, drv))}
+            for p, drv in zip(last["pos"], last["driver"])]
+
+
+def score_one(f: dict, c: pd.DataFrame, d: pd.DataFrame | None = None) -> dict | None:
     this = c[(c["year"] == f["year"]) & (c["race"] == f["race"])]
     if this["compound"].nunique() < 2:
         return None
@@ -102,7 +128,10 @@ def score_one(f: dict, c: pd.DataFrame) -> dict | None:
             t = f["tyres"][comp]["20-lap stint trend (s/lap)"]
             inside = float(((g["slope"] - pred >= r[0] - t) & (g["slope"] - pred <= r[1] - t)).mean())
         out["stints"][comp] = {"count": int(len(g)), "median miss over 20 laps (s)": round(float(np.median(miss)), 2),
+                               "median absolute miss over 20 laps (s)": round(float(np.median(np.abs(miss))), 2),
                                "share inside 80% range": None if inside is None else round(inside, 2)}
+    if d is not None:
+        out["top 10 plans"] = top10_plans(f, d)
     return out
 
 
@@ -118,15 +147,15 @@ def main():
     c["track"] = [forecast.track(r, y) for r, y in zip(c["race"], c["year"])]
     folder = OUT / str(a.year)
     folder.mkdir(parents=True, exist_ok=True)
-    for ev, race, practice, raced in weekends(a.year):
-        path = folder / f"{slug(ev.name)}.json"
+    for ev, race, practice, raced, rnd in weekends(a.year):
+        path = folder / f"{rnd:02d}-{slug(ev.name)}.json"         # e.g. 23-abu-dhabi-grand-prix.json
         last_practice_done = "FP3" in practice or "S" in practice      # FP3, or the sprint on sprint weekends
         if a.what == "forecast" and last_practice_done and not raced and not path.exists():
             path.write_text(json.dumps(make_forecast(a.year, ev, race, c, d), indent=1))
             print("forecast", path)
         elif a.what == "score" and raced and path.exists():
             f = json.loads(path.read_text())
-            if "after the race" not in f and (s := score_one(f, c)):
+            if "after the race" not in f and (s := score_one(f, c, d)):
                 f["after the race"] = s
                 path.write_text(json.dumps(f, indent=1))
                 print("scored", path)

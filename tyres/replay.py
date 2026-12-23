@@ -16,6 +16,7 @@ from .data import DRY
 NEUTRAL = "4|5|6|7"
 FOLLOW = 0.35          # seconds behind the car ahead when stuck
 INTERACT = 1.0         # within this many seconds the car ahead matters
+SC_GAP = 1.0           # gap to the car ahead once the field has bunched behind a safety car
 
 
 # ---------- how hard is it to pass here? ----------
@@ -96,13 +97,15 @@ def pass_chance(m: dict, track: str, advantage: float) -> float:
 # ---------- the replay ----------
 
 def replay(race: pd.DataFrame, driver: str, plan, p: dict, pit_loss: float, passing: dict, track: str,
-           sc_window: int = 0) -> dict:
+           sc_window: int = 0, bunch: bool = False) -> dict:
     """Re-run `driver`'s race with `plan` = [(compound, laps), ...] among the real field.
     Returns finishing time and position (among cars that completed the same distance)."""
     S = race.pivot_table(index="lap", columns="driver", values="session_time")
     laps = int(race.loc[race["driver"] == driver, "lap"].max())
     lead = race[race["pos"] == 1].set_index("lap")["status"].fillna("")
     neutral = {lap for lap, s in lead.items() if any(ch in s for ch in "4567")}
+    safety_car = {lap for lap, s in lead.items() if "4" in s}     # full SC: the field bunches up (a VSC freezes gaps)
+    deployed = {lap for lap, s in lead.items() if any(ch in s for ch in "46")}   # SC or VSC out (not "ending")
     lt = race.pivot_table(index="lap", columns="driver", values="lap_time")
     clean_lt = race[~race["pit_in"] & ~race["pit_out"]].pivot_table(index="lap", columns="driver", values="lap_time")
     others = [x for x in S.columns if x != driver]
@@ -116,7 +119,9 @@ def replay(race: pd.DataFrame, driver: str, plan, p: dict, pit_loss: float, pass
     for lap in range(2, laps + 1):
         if stint < len(stops) and lap - 1 == stops[stint]:
             stint, start = stint + 1, lap
-        if sc_window and lap in neutral and stint < len(stops) and 0 <= stops[stint] - lap <= sc_window \
+        # react only to a safety car or VSC already out on the previous lap, so the call is one a pit wall
+        # could really make before the car reaches the pit entry
+        if sc_window and lap - 1 in deployed and stint < len(stops) and 0 <= stops[stint] - lap <= sc_window \
                 and lap - start >= 3:
             stops[stint] = lap                             # cheap stop under the safety car
         comp, age = comps[min(stint, len(comps) - 1)], lap - start + 1
@@ -150,6 +155,10 @@ def replay(race: pd.DataFrame, driver: str, plan, p: dict, pit_loss: float, pass
             prov = max(prov, now[a] + FOLLOW)              # stuck behind
             stuck_laps += 1
             break
+        if bunch and lap in safety_car:                   # tested on 2023 and not adopted: made the replay more optimistic
+            ahead_now = now[(now < prov) & (now > prov - 60)] if len(now) else now
+            if len(ahead_now):
+                prov = min(prov, max(ahead_now.max() + SC_GAP, T + base * 0.5))
         T = prov
     finished = S.loc[laps, others].dropna() if laps in S.index else pd.Series(dtype=float)
     return {"time": T, "position": int((finished < T).sum()) + 1, "stuck_laps": stuck_laps}

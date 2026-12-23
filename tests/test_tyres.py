@@ -170,6 +170,29 @@ def test_2018_names_become_relative():
     import pandas as pd
     from tyres import data
     s = pd.Series(["SOFT", "ULTRASOFT", "SUPERSOFT", "INTERMEDIATE", None])
-    assert data.relative_compounds(s).tolist() == ["HARD", "SOFT", "MEDIUM", "INTERMEDIATE", None]
+    assert data.relative_compounds(s).fillna("missing").tolist() == ["HARD", "SOFT", "MEDIUM", "INTERMEDIATE", "missing"]
     same = pd.Series(["HARD", "MEDIUM", "SOFT"])
     assert data.relative_compounds(same).tolist() == ["HARD", "MEDIUM", "SOFT"]
+
+
+def test_race_bootstrap_interval_contains_estimate():
+    import numpy as np
+    import pandas as pd
+    from tyres import stats
+    rng = np.random.default_rng(1)
+    df = pd.DataFrame({"race_id": np.repeat(np.arange(30), 10), "x": rng.normal(1.0, 1.0, 300)})
+    r = stats.race_bootstrap(df, lambda f: float(f["x"].mean()), B=500)
+    lo, hi = r["95% interval"]
+    assert lo < r["estimate"] < hi and r["races"] == 30 and 0.6 < lo and hi < 1.4
+
+
+def test_rounds_follow_first_session_date(tmp_path):
+    import json
+    import live
+    for name, date in (("Late GP", "2026-06-01T12:00:00"), ("Early GP", "2026-03-01T12:00:00"),
+                       ("Pre-Season Testing", "2026-02-20T09:00:00")):
+        p = tmp_path / "2026" / name / "Practice 1"
+        p.mkdir(parents=True)
+        (p / "session_info.json").write_text(json.dumps({"t0_date": date}))
+    w = list(live.weekends(2026, raw=tmp_path))
+    assert [(x[1], x[4]) for x in w] == [("Early GP", 1), ("Late GP", 2)]

@@ -71,18 +71,74 @@
    "HARD": {
     "count": 1,
     "median miss over 20 laps (s)": 1.57,
-    "share inside 80% range": 0.0
+    "share inside 80% range": 0.0,
+    "median absolute miss over 20 laps (s)": 1.57
    },
    "MEDIUM": {
     "count": 11,
     "median miss over 20 laps (s)": 0.29,
-    "share inside 80% range": 0.91
+    "share inside 80% range": 0.91,
+    "median absolute miss over 20 laps (s)": 0.53
    },
    "SOFT": {
     "count": 18,
     "median miss over 20 laps (s)": 0.35,
-    "share inside 80% range": 0.89
+    "share inside 80% range": 0.89,
+    "median absolute miss over 20 laps (s)": 0.61
    }
-  }
+  },
+  "top 10 plans": [
+   {
+    "position": 1,
+    "driver": "VER",
+    "plan": "S14 > M20 > S24"
+   },
+   {
+    "position": 2,
+    "driver": "PIA",
+    "plan": "S34 > M24"
+   },
+   {
+    "position": 3,
+    "driver": "ANT",
+    "plan": "S15 > M16 > S27"
+   },
+   {
+    "position": 4,
+    "driver": "NOR",
+    "plan": "S31 > M27"
+   },
+   {
+    "position": 5,
+    "driver": "RUS",
+    "plan": "S19 > M13 > S26"
+   },
+   {
+    "position": 6,
+    "driver": "HAM",
+    "plan": "S16 > M20 > S22"
+   },
+   {
+    "position": 7,
+    "driver": "LEC",
+    "plan": "S21 > M17 > S20"
+   },
+   {
+    "position": 8,
+    "driver": "HAD",
+    "plan": "S15 > M20 > S23"
+   },
+   {
+    "position": 9,
+    "driver": "GAS",
+    "plan": "S16 > M42"
+   },
+   {
+    "position": 10,
+    "driver": "LAW",
+    "plan": "S22 > M36"
+   }
+  ],
+  "details added at utc": "2026-12-23T06:42:48+00:00"
  }
 }

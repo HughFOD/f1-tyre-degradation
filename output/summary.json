@@ -1,18 +1,54 @@
 {
+  "settings": {
+    "min gap to car ahead (s)": 2.0,
+    "ridge": 300,
+    "track history shrinkage": 0.3,
+    "weekend": {
+      "beta": 0.15,
+      "k": 10
+    },
+    "safety-car window (laps)": 6,
+    "tuned on": [
+      2023
+    ],
+    "tested on": [
+      2024,
+      2025,
+      2026
+    ]
+  },
   "ranges_holdout": {
-    "stints": 1635,
-    "inside 80% range": 0.7737003058103975,
+    "stints": 1702,
+    "inside 80% range": 0.7749706227967098,
     "by year": {
       "2024": 0.7478260869565218,
       "2025": 0.8015717092337917,
-      "2026": 0.7749546279491834
+      "2026": 0.7783171521035599
     },
     "by compound": {
-      "HARD": 0.7589175891758918,
-      "MEDIUM": 0.8110918544194108,
-      "SOFT": 0.7346938775510204
+      "HARD": 0.7598097502972652,
+      "MEDIUM": 0.8093645484949833,
+      "SOFT": 0.7452471482889734
     },
-    "average width, s per 20 laps": 2.6131397135818246
+    "average width, s per 20 laps": 2.6190601353557703,
+    "below the range / above it": [
+      0.14571092831962398,
+      0.07931844888366628
+    ],
+    "by stint length": {
+      "8-13 laps": 0.7042682926829268,
+      "14-21 laps": 0.8257575757575758,
+      "22+ laps": 0.8082901554404145
+    },
+    "new tracks": 0.47761194029850745,
+    "inside, 95% interval resampling whole races": {
+      "estimate": 0.775,
+      "95% interval": [
+        0.72,
+        0.823
+      ],
+      "races": 69
+    }
   },
   "stint_validation": [
     {
@@ -49,62 +85,93 @@
   "stint_holdout": [
     {
       "forecast": "fuel_only",
-      "stints": 1635,
-      "MAE (s per 20 laps)": 1.461,
-      "bias (s per 20 laps)": -1.22
+      "stints": 1702,
+      "MAE (s per 20 laps)": 1.475,
+      "bias (s per 20 laps)": -1.239
     },
     {
       "forecast": "typical",
-      "stints": 1635,
-      "MAE (s per 20 laps)": 1.009,
-      "bias (s per 20 laps)": -0.387
+      "stints": 1702,
+      "MAE (s per 20 laps)": 1.015,
+      "bias (s per 20 laps)": -0.406
     },
     {
       "forecast": "track_history",
-      "stints": 1635,
-      "MAE (s per 20 laps)": 0.971,
-      "bias (s per 20 laps)": -0.224
+      "stints": 1702,
+      "MAE (s per 20 laps)": 0.983,
+      "bias (s per 20 laps)": -0.258
     },
     {
       "forecast": "weekend",
-      "stints": 1635,
-      "MAE (s per 20 laps)": 0.945,
-      "bias (s per 20 laps)": -0.099
+      "stints": 1702,
+      "MAE (s per 20 laps)": 0.949,
+      "bias (s per 20 laps)": -0.119
     },
     {
       "forecast": "hindsight",
-      "stints": 1608,
-      "MAE (s per 20 laps)": 0.675,
-      "bias (s per 20 laps)": -0.108
+      "stints": 1675,
+      "MAE (s per 20 laps)": 0.686,
+      "bias (s per 20 laps)": -0.118
     }
   ],
   "noise_floor_holdout": {
-    "matched pairs": 2063,
-    "teammate pairs": 158,
-    "unpredictable part, s per 20 laps (all pairs)": 0.5983580303994142,
-    "unpredictable part, s per 20 laps (teammates)": 0.6176812756068045
+    "matched pairs": 2262,
+    "teammate pairs": 175,
+    "unpredictable part, s per 20 laps (all pairs)": 0.6169102168446001,
+    "unpredictable part, s per 20 laps (teammates)": 0.6204889126152273
+  },
+  "practice_value_holdout": {
+    "MAE track history / shifted by 2023's median miss / + practice": [
+      0.983,
+      0.964,
+      0.949
+    ],
+    "practice gain over track history, s per 20 laps (95% interval, whole races)": {
+      "estimate": 0.034,
+      "95% interval": [
+        0.007,
+        0.063
+      ],
+      "races": 69
+    },
+    "practice gain over the shifted track history": {
+      "estimate": 0.015,
+      "95% interval": [
+        -0.012,
+        0.043
+      ],
+      "races": 69
+    },
+    "modelling wear at all: gain over fuel only": {
+      "estimate": 0.526,
+      "95% interval": [
+        0.392,
+        0.672
+      ],
+      "races": 69
+    }
   },
   "stint_holdout_by_compound": {
     "HARD": {
-      "fuel_only": 1.278,
-      "typical": 0.848,
-      "track_history": 0.815,
-      "weekend": 0.801,
-      "hindsight": 0.59
+      "fuel_only": 1.276,
+      "typical": 0.845,
+      "track_history": 0.821,
+      "weekend": 0.799,
+      "hindsight": 0.592
     },
     "MEDIUM": {
-      "fuel_only": 1.517,
-      "typical": 1.049,
-      "track_history": 1.003,
-      "weekend": 0.962,
-      "hindsight": 0.705
+      "fuel_only": 1.559,
+      "typical": 1.078,
+      "track_history": 1.033,
+      "weekend": 0.982,
+      "hindsight": 0.728
     },
     "SOFT": {
-      "fuel_only": 1.934,
-      "typical": 1.445,
-      "track_history": 1.413,
-      "weekend": 1.385,
-      "hindsight": 0.916
+      "fuel_only": 1.924,
+      "typical": 1.418,
+      "track_history": 1.386,
+      "weekend": 1.353,
+      "hindsight": 0.912
     }
   },
   "live_update_validation": {
@@ -127,39 +194,129 @@
     "winner 2+ stops, no SC": 0.71
   },
   "strategy_holdout": {
-    "dry races": 61,
-    "plan cost vs hindsight best, median s": 7.6,
-    "plan cost, mean s": 9.7,
-    "stops match hindsight": 0.84,
-    "stops match winner": 0.62,
-    "hindsight stops match winner": 0.66,
-    "first stop, model minus winner, mean laps": 6.5,
-    "plan starts on soft": 0.72,
-    "winner started on soft": 0.15,
-    "races with SC/VSC": 45,
-    "winner 2+ stops, with SC": 0.49,
+    "dry races": 63,
+    "plan cost vs hindsight best, median s": 8.2,
+    "plan cost, mean s": 9.8,
+    "stops match hindsight": 0.83,
+    "stops match winner": 0.6,
+    "hindsight stops match winner": 0.65,
+    "first stop, model minus winner, mean laps": 6.8,
+    "plan starts on soft": 0.71,
+    "winner started on soft": 0.16,
+    "races with SC/VSC": 47,
+    "winner 2+ stops, with SC": 0.51,
     "winner 2+ stops, no SC": 0.31
   },
   "replay_validation": {
     "drivers replayed": 165,
     "races": 17,
     "team plan replay within 1 place of the real result": 0.75,
+    "average finish, what these drivers really achieved": 5.44,
+    "replay bias: team plan replayed minus real result (places)": -0.11,
     "average finish, team's real plan": 5.33,
     "average finish, model plan": 5.22,
-    "average finish, model plan + safety-car rule": 4.85,
+    "average finish, model plan + safety-car rule": 4.91,
     "average finish, best plan in hindsight": 5.08,
     "model + SC rule beats team plan": 0.31,
-    "model + SC rule loses to team plan": 0.12
+    "model + SC rule loses to team plan": 0.16,
+    "places gained, 95% intervals resampling whole races": {
+      "model + SC rule vs team's plan (same replay)": {
+        "estimate": 0.418,
+        "95% interval": [
+          -0.083,
+          0.933
+        ],
+        "races": 17
+      },
+      "model plan vs team's plan (same replay)": {
+        "estimate": 0.109,
+        "95% interval": [
+          -0.623,
+          0.799
+        ],
+        "races": 17
+      },
+      "SC rule on top of the model plan": {
+        "estimate": 0.309,
+        "95% interval": [
+          0.0,
+          0.795
+        ],
+        "races": 17
+      },
+      "best plan in hindsight vs team's plan (the replay's home advantage)": {
+        "estimate": 0.248,
+        "95% interval": [
+          -0.574,
+          1.055
+        ],
+        "races": 17
+      },
+      "team's plan replayed vs real result (replay bias; positive = replay too pessimistic)": {
+        "estimate": -0.109,
+        "95% interval": [
+          -0.512,
+          0.281
+        ],
+        "races": 17
+      }
+    },
+    "races where the SC rule changed the plan": 2
   },
   "replay_holdout": {
-    "drivers replayed": 491,
-    "races": 54,
+    "drivers replayed": 509,
+    "races": 56,
     "team plan replay within 1 place of the real result": 0.69,
-    "average finish, team's real plan": 5.6,
-    "average finish, model plan": 5.56,
-    "average finish, model plan + safety-car rule": 5.24,
-    "average finish, best plan in hindsight": 4.96,
-    "model + SC rule beats team plan": 0.3,
-    "model + SC rule loses to team plan": 0.2
+    "average finish, what these drivers really achieved": 5.23,
+    "replay bias: team plan replayed minus real result (places)": 0.36,
+    "average finish, team's real plan": 5.58,
+    "average finish, model plan": 5.54,
+    "average finish, model plan + safety-car rule": 5.34,
+    "average finish, best plan in hindsight": 4.93,
+    "model + SC rule beats team plan": 0.28,
+    "model + SC rule loses to team plan": 0.22,
+    "places gained, 95% intervals resampling whole races": {
+      "model + SC rule vs team's plan (same replay)": {
+        "estimate": 0.248,
+        "95% interval": [
+          -0.043,
+          0.543
+        ],
+        "races": 56
+      },
+      "model plan vs team's plan (same replay)": {
+        "estimate": 0.041,
+        "95% interval": [
+          -0.291,
+          0.375
+        ],
+        "races": 56
+      },
+      "SC rule on top of the model plan": {
+        "estimate": 0.206,
+        "95% interval": [
+          -0.012,
+          0.467
+        ],
+        "races": 56
+      },
+      "best plan in hindsight vs team's plan (the replay's home advantage)": {
+        "estimate": 0.658,
+        "95% interval": [
+          0.32,
+          0.99
+        ],
+        "races": 56
+      },
+      "team's plan replayed vs real result (replay bias; positive = replay too pessimistic)": {
+        "estimate": 0.358,
+        "95% interval": [
+          -0.112,
+          0.903
+        ],
+        "races": 56
+      }
+    },
+    "races where the SC rule changed the plan": 11
   }
 }

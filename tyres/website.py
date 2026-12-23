@@ -64,6 +64,7 @@ def stats() -> dict:
     st = s["strategy_holdout"]
     return {"err": err, "floor": s["noise_floor_holdout"]["unpredictable part, s per 20 laps (all pairs)"],
             "stints": int(len(w)), "ranges": s["ranges_holdout"], "strategy": st, "replay": s["replay_holdout"],
+            "practice": s["practice_value_holdout"], "sc_window": s.get("settings", {}).get("safety-car window (laps)", 6),
             "rubber": x["Pirelli compound choices"]["median s lost after 20 laps, by rubber"],
             "races": int(pd.read_csv(OUT / "wear_by_race.csv")["race_id"].nunique()),
             "long_runs": int(len(pd.read_csv(OUT / "long_runs.csv")))}
@@ -84,7 +85,17 @@ a:hover{text-decoration-color:var(--chalk)}
 header.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;align-items:baseline;padding:22px 0 0;color:var(--dust);font-size:.92rem}
 header.top a{color:var(--dust)}
 h1,h2,h3{font-stretch:125%;font-weight:800;line-height:1.02;letter-spacing:-.01em;margin:0}
-h1{font-size:clamp(2.4rem,6.2vw,4.6rem);margin:56px 0 18px;max-width:13em}
+h1{font-size:clamp(2.4rem,6.2vw,4.6rem);margin:0 0 18px;max-width:13em}
+.kicker{margin:56px 0 12px;color:var(--dust);font-size:1.05rem}
+.facts.hero{margin:0 0 20px}
+.trackselect{display:none;margin:0 0 16px}
+.trackselect select{font:600 1rem var(--wide);color:var(--chalk);background:var(--kerb);border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin-left:8px}
+@media (max-width:600px){.tracks{display:none}.trackselect{display:block}.chart text{font-size:16px}}
+details.more summary{cursor:pointer;color:var(--dust);margin:14px 0}
+.latest{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:40px;margin:22px 0 0}
+.latest h3{font-size:1.2rem;margin:0 0 12px}
+table.small{font-size:.9rem;margin:18px 0 8px}
+table.small th{width:auto}
 h2{font-size:clamp(1.6rem,3.4vw,2.4rem);margin:0 0 14px}
 h3{font-size:1.15rem;margin:0 0 6px}
 .lede{font-size:1.2rem;color:var(--dust);margin:0 0 36px;max-width:40em}
@@ -211,12 +222,18 @@ function side(t){
 function pick(i){
   current=i;
   document.querySelectorAll('.tracks button').forEach((b,j)=>b.setAttribute('aria-pressed', i===j));
+  sel.value=String(i);
   draw(DATA[i]); side(DATA[i]);
 }
 const nav=document.querySelector('.tracks');
 DATA.forEach((t,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t.track;
   b.addEventListener('click',()=>pick(i)); nav.appendChild(b); });
-let current=Math.max(0, DATA.findIndex(t=>t.track==='Hungary'));
+const sel=document.getElementById('trackselect');
+DATA.forEach((t,i)=>{ const o=document.createElement('option'); o.value=String(i); o.textContent=`${t.track} ${t.year}`; sel.appendChild(o); });
+sel.addEventListener('change',()=>pick(+sel.value));
+// start on the most recent race (the list is in calendar order, so the last one of the latest season)
+const newest=Math.max(...DATA.map(t=>t.year));
+let current=DATA.map(t=>t.year).lastIndexOf(newest);
 pick(current);
 let rt; window.addEventListener('resize',()=>{clearTimeout(rt); rt=setTimeout(()=>draw(DATA[current]),150);});
 """
@@ -245,14 +262,137 @@ def _error_bars(st: dict) -> str:
     return "".join(out)
 
 
+def _ci_words(x: dict, unit: str = "places") -> str:
+    """'0.36 places better (95% interval +0.05 to +0.69)', positive meaning better."""
+    e, (lo, hi) = x["estimate"], x["95% interval"]
+    way = "better" if e >= 0 else "worse"
+    sure = "" if lo > 0 or hi < 0 else ", not clearly different from zero"
+    return f"{abs(e):.2f} {unit} {way} (95% interval {lo:+.2f} to {hi:+.2f}{sure})"
+
+
+COLOUR = {"S": "var(--soft)", "M": "var(--medium)", "H": "var(--hard)"}
+NAME = {"SOFT": "Soft", "MEDIUM": "Medium", "HARD": "Hard"}
+NAME_LETTER = {"S": "soft", "M": "medium", "H": "hard"}
+
+
+def _plan_bar(stints: list, total: int) -> str:
+    """stints: [('S', 14), ('M', 20)] drawn as one bar, each stint as long as its share of the race."""
+    spans = "".join(f'<span style="width:{100 * n / total:.2f}%;background:{COLOUR[c]}"></span>' for c, n in stints)
+    return f'<div class="bar" aria-hidden="true">{spans}</div>'
+
+
+def _parse(plan: str) -> list:
+    return [(p.strip()[0], int(p.strip()[1:])) for p in plan.split(">")]
+
+
+def latest_forecast() -> dict | None:
+    """The newest live forecast in forecasts/<year>/<round>-<race>.json, if there is one."""
+    files = sorted((ROOT / "forecasts").glob("*/*.json"), key=lambda p: (p.parent.name, p.name))
+    if not files:
+        return None
+    f = json.loads(files[-1].read_text())
+    f["file"] = files[-1].relative_to(ROOT).as_posix()
+    return f
+
+
+def latest_section() -> str:
+    f = latest_forecast()
+    if f is None:
+        return ""
+    made = pd.Timestamp(f["made_at_utc"]).strftime("%a %-d %b %Y, %H:%M UTC")
+    plan = [(x.split()[0][0], int(x.split()[1])) for x in f["plan"]["stints"]]
+    total = sum(n for _, n in plan)
+    wear = ""
+    for k, v in f["tyres"].items():
+        r, t = v["80% range"], v["20-lap stint trend (s/lap)"]
+        # the range as how far the stint could differ from the forecast over 20 laps
+        rng = "" if not r else f"{abs(20 * (r[0] - t)):.1f} s less to {20 * (r[1] - t):.1f} s more"
+        wear += (f'<tr><th scope="row">{NAME[k]}</th><td>{v["time lost to wear after 10 / 20 / 30 laps (s)"][1]:.2f} s</td>'
+                 f'<td>{rng}</td></tr>')
+    link = f'<a href="{REPO}/blob/main/{f["file"]}">the forecast file</a>'
+    plan_words = " then ".join(f"{NAME_LETTER[c]} for {n} laps" for c, n in plan)
+    head = f"""
+<section id="latest">
+<div class="read">
+<h2>Latest forecast: {f["race"]} {f["year"]}</h2>
+<p>Made {made}, after the last practice session and before the race, and saved to GitHub so the time can't be changed
+afterwards ({link}). It uses {f["uses"]["races before this one"]} earlier races and {f["uses"]["practice long runs this weekend"]}
+long runs from that weekend's practice.</p>
+</div>
+<div class="latest">
+<div>
+<h3>The forecast</h3>
+<p class="note">Pit plan: {plan_words}. If a safety car is out near the stop, stop then.</p>
+{_plan_bar(plan, total)}
+<table class="small"><tr><th scope="col">Tyre</th><th scope="col">Time lost after 20 laps</th><th scope="col">Could differ by (80% range)</th></tr>{wear}</table>
+</div>"""
+    after = f.get("after the race")
+    if not after:
+        return head + """
+<div><h3>What happened</h3><p class="note">The race hasn't been scored yet. The score appears here after the flag.</p></div>
+</div>
+</section>"""
+    rows = ""
+    for k, v in after["stints"].items():
+        share = v["share inside 80% range"]
+        typ = v.get("median absolute miss over 20 laps (s)", abs(v["median miss over 20 laps (s)"]))
+        rows += (f'<tr><th scope="row">{NAME[k]}</th><td>{v["count"]}</td><td>{typ:.2f} s</td>'
+                 f'<td>{"" if share is None else f"{100 * share:.0f}%"}</td></tr>')
+    top = after.get("top 10 plans", [])
+    n = sum(v["count"] for v in after["stints"].values())
+    inside = sum(v["count"] * (v["share inside 80% range"] or 0) for v in after["stints"].values())
+    verdict = f"<p><b>Tyre wear:</b> {inside:.0f} of {n} clean stints finished inside their 80% ranges.</p>"
+    if top:
+        tp = [_parse(t["plan"]) for t in top]
+        stops = [len(p) - 1 for p in tp]
+        want = len(plan) - 1
+        same_stops = sum(x == want for x in stops)
+        others = sorted({x for x in stops if x != want})
+        times = lambda k: {1: "once", 2: "twice"}.get(k, f"{k} times")
+        stop_text = (f"{same_stops} of the top {len(tp)} stopped {times(want)}, as forecast"
+                     + (f"; the rest stopped {' or '.join(times(k) for k in others)}" if others else "") + ".")
+        tyre_text = ""
+        if len(plan) > 1:
+            second = [p[1][0] for p in tp if len(p) > 1]
+            fc = NAME_LETTER[plan[1][0]]
+            hit = sum(x == plan[1][0] for x in second)
+            used = " and ".join(sorted({NAME_LETTER[x] + "s" for x in second if x != plan[1][0]}))
+            if hit == len(second):
+                tyre_text = f" All of them used {fc}s for the second stint, as forecast."
+            elif hit == 0:
+                tyre_text = f" The forecast said {fc}s for the second stint, but all of them used {used}."
+            else:
+                tyre_text = f" The forecast said {fc}s for the second stint: {hit} of {len(second)} used them, the others {used}."
+        verdict += f"<p><b>Pit plan:</b> {stop_text}{tyre_text}</p>"
+    verdict += '<p class="note">One race proves little. Each new race is added here, forecast before and scored after.</p>'
+    plans = "".join(
+        f'<div class="plan"><div class="who"><span>{t["position"]}. {t["driver"]}</span><span>{t["plan"]}</span></div>'
+        f'{_plan_bar(_parse(t["plan"]), total)}</div>' for t in top)
+    return head + f"""
+<div>
+<h3>What happened</h3>
+{verdict}
+<table class="small"><tr><th scope="col">Tyre</th><th scope="col">Clean stints</th><th scope="col">Typical miss, 20 laps</th><th scope="col">Inside the range</th></tr>{rows}</table>
+<p class="note">A compound with only one or two clean stints says little either way.</p>
+{f'<p class="note" style="margin-top:18px">What the top 10 ran</p><div class="plans">{plans}</div>' if plans else ""}
+</div>
+</div>
+</section>"""
+
+
 def build() -> str:
     data, st = explorer_data(), stats()
     sg = st["strategy"]
     rg = st["ranges"]
     rp = st["replay"]
+    rp_ci = rp["places gained, 95% intervals resampling whole races"]
+    pv = st["practice"]
+    SC_WINDOW = st["sc_window"]
     ideas = [
         ("This weekend's practice long runs", "Kept", "Shifting the forecast by how Friday's race simulations went cut the error from "
-         f"{st['err']['track_history']:.3f} to {st['err']['weekend']:.3f} s, better in every season and on every compound."),
+         f"{st['err']['track_history']:.3f} to {st['err']['weekend']:.3f} s. A small gain: "
+         f"{_ci_words(pv['practice gain over track history, s per 20 laps (95% interval, whole races)'], 's')}, "
+         "and part of it is just correcting the forecasts' average bias."),
         ("One more season of history (2018)", "Kept", "Forecasts about the same; pit plans lost less time (median 9.5 to 7.6 s), once its tyre names were fixed (in 2018 \"soft\" was a fixed compound, often the hardest one that weekend)."),
         ("Pirelli's compound choices", "Didn't help", "Matching each tyre to the same rubber's history at that track was slightly worse, "
          "because Pirelli already picks compounds so that soft, medium and hard behave alike at every circuit."),
@@ -263,27 +403,50 @@ def build() -> str:
         ("Practice data in the pit plans", "Trade-off", "Plans pit when winners do, but the lap-time model calls them slower."),
         ("Capping stints at what teams have run", "Trade-off", "Plans look more like the winners', and slower to the model."),
         ("Weighting practice sessions differently", "No change", "About a thousandth of a second."),
-        ("Stopping early for a safety car", "Kept", "If a safety car or VSC comes out within 10 laps of a planned stop, stop then. "
-         f"Chosen on 2023; on 2024 to 2026 it gained {rp['average finish, model plan'] - rp['average finish, model plan + safety-car rule']:.2f} places on average."),
+        ("Stopping early for a safety car", "Kept", f"If a safety car or VSC is out within {SC_WINDOW} laps of a planned stop, stop then. "
+         f"Chosen on 2021 to 2023; on 2024 to 2026 it was {_ci_words(rp_ci['SC rule on top of the model plan'])} than the plain plan."),
+        ("Letting the replayed car close up behind a safety car", "Not adopted", "It's what the real field does, but on 2023 it made the "
+         "replay more optimistic about every plan rather than more accurate."),
         ("Tyre-life limits from when teams pitted", "Didn't help", "Capping stints at the age most earlier stints there had reached "
-         "made finishing positions no better on 2023."),
+         "looked better on 2021 to 2023, then made no difference on 2024 to 2026."),
         ("Pirelli's track ratings", "Not tested", "Only two seasons exist in a usable form, too few to test fairly."),
         ("Wet races", "Not tested", "Too few: about one or two a season. Intermediates barely wear anyway; the drying track matters more."),
     ]
-    idea_rows = "".join(f'<tr><th scope="row">{a}</th><td><span class="verdict">{b}.</span>{c}</td></tr>' for a, b, c in ideas)
+    row = lambda a, b, c: f'<tr><th scope="row">{a}</th><td><span class="verdict">{b}.</span>{c}</td></tr>'
+    idea_rows = "".join(row(*i) for i in ideas if i[1] == "Kept")
+    other_rows = "".join(row(*i) for i in ideas if i[1] != "Kept")
+    n_other = sum(i[1] != "Kept" for i in ideas)
     body = f"""
 <div class="wrap">
 <header class="top"><span><a href="https://hughod.com/">Hugh O'Donnell</a></span><span><a href="{REPO}">Code and full write-up on GitHub</a></span></header>
 
-<h1>How fast do Formula 1 tyres wear out?</h1>
-<p class="lede">Every lap a car gets lighter as fuel burns and slower as its tyres wear. I separated the two for every Grand Prix
-since 2018, then tested whether wear can be forecast before a race and whether that leads to good pit strategy.
-Pick a track to see what happened in its latest race.</p>
+<p class="kicker">How fast do Formula 1 tyres wear out?</p>
+<h1>Forecasting F1 tyre wear before the race</h1>
+<p class="lede">I separated fuel burn from tyre wear in every Grand Prix since 2018, forecast each race's wear from earlier
+races and that weekend's practice, and tested the forecasts and the pit plans they lead to on 2024 to 2026, seasons the model
+never saw while it was being built.</p>
 
+<div class="facts hero">
+  <div class="fact"><div class="big">{st['err']['weekend']:.2f} s</div><p>typical forecast miss over a 20-lap stint,
+  against {st['err']['fuel_only']:.2f} s ignoring tyre wear and {st['err']['hindsight']:.2f} s even with hindsight.</p></div>
+  <div class="fact"><div class="big">{100 * sg['stops match hindsight']:.0f}%</div><p>of pre-race pit plans pick the same number of stops
+  as the model's best plan in hindsight. The weak spot is the soft tyre.</p></div>
+  <div class="fact"><div class="big">{rp["average finish, model plan"]:.1f} vs {rp["average finish, team's real plan"]:.1f}</div><p>average finish
+  replaying top-10 drivers' races with the model's plan and with their team's: level, within the replay's error.</p></div>
+</div>
+
+{latest_section()}
+
+<section id="explorer">
+<div class="read">
+<h2>Every track's latest race</h2>
+<p>Pick a track to compare the forecast with what happened, and the model's pit plan with the winner's.</p>
+</div>
+<label class="trackselect"><span class="note">Track</span> <select id="trackselect"></select></label>
 <div class="tracks" role="group" aria-label="Choose a track"></div>
 <div class="explorer">
   <figure style="margin:0">
-    <svg id="curves" class="chart" viewBox="0 0 720 380" role="img"></svg>
+    <svg id="curves" class="chart" viewBox="0 0 720 380" role="img" aria-label="Wear curves for the chosen track"></svg>
     <div class="legend"><span><i></i>What happened (fitted on the race)</span><span><i class="dash"></i>Forecast before the race</span>
     <span><i style="border-color:var(--soft)"></i>Soft</span><span><i style="border-color:var(--medium)"></i>Medium</span><span><i style="border-color:var(--hard)"></i>Hard</span></div>
     <figcaption class="note" style="margin-top:8px">Seconds slower than a new tyre, with fuel burn and each driver's pace taken out.
@@ -291,13 +454,14 @@ Pick a track to see what happened in its latest race.</p>
   </figure>
   <aside id="side" class="side" aria-live="polite"></aside>
 </div>
+</section>
 
 <section id="method" class="read">
 <h2>Separating fuel from tyres</h2>
 <p>Within a stint, the fuel load falls and the tyres age together, lap after lap, so the two effects can't be told apart.
 A pit stop breaks the link: the tyres start again from new while the fuel keeps burning. Because drivers stop on different
-laps, every race has enough of those resets to separate them. The fuel effect comes out at about six hundredths of a second
-faster per lap, which is what the physics says it should be.</p>
+laps, every race has enough of those resets to separate them. Cars get about six hundredths of a second faster per lap from
+burning fuel and the track rubbering in together, in the range expected for fuel alone.</p>
 <p>Only laps that show real pace count: no safety cars, no pit laps, no lap 1, and no laps stuck within two seconds of the car
 in front. That last filter matters most. Without it the soft tyre looks slow, because softs are used at the start, when
 the field is still queued up. That leaves {st['races']} races and {st['long_runs']:,} practice long runs to learn from.</p>
@@ -306,16 +470,18 @@ the field is still queued up. That leaves {st['races']} races and {st['long_runs
 <section id="forecast">
 <div class="read">
 <h2>Can wear be forecast before the race?</h2>
-<p>For {st['stints']:,} stints from 2024 to November 2026, I forecast how much time each would lose using only earlier races and
+<p>For {st['stints']:,} stints from the 2024 to 2026 seasons, I forecast how much time each would lose using only earlier races and
 that weekend's practice, then compared with what happened. The error below is for a 20-lap stint.</p>
 </div>
 {_error_bars(st)}
 <div class="read">
 <p>Modelling wear at all is most of the gain. The red line is the part nobody can forecast: two stints from the same race,
-on the same compound and at the same tyre ages still differ by that much, from how hard each driver pushed and from traffic.
+on the same compound and at the same tyre ages still differ by that much, from traffic and from how each driver managed the tyres.
 Fitting on the race itself gets close to that line, so only about a third of the remaining error could ever be won back.</p>
-<p>Each forecast also comes with a range meant to hold 80% of the time. It held {100 * rg['inside 80% range']:.0f}% of the time,
-and {100 * rg['by compound']['SOFT']:.0f}% on softs, so treat them as slightly narrower than they claim.</p>
+<p>Each forecast also comes with a range meant to hold 80% of the time. It held {100 * rg['inside 80% range']:.0f}% of the time
+(95% interval {100 * rg['inside, 95% interval resampling whole races']['95% interval'][0]:.0f} to {100 * rg['inside, 95% interval resampling whole races']['95% interval'][1]:.0f}%),
+but less often on short stints ({100 * rg['by stint length']['8-13 laps']:.0f}% for 8 to 13 laps) and at tracks with no history
+({100 * (rg['new tracks'] or 0):.0f}%). Misses are mostly whole-race surprises, when a track wears very differently from its past.</p>
 </div>
 </section>
 
@@ -326,13 +492,14 @@ and {100 * rg['by compound']['SOFT']:.0f}% on softs, so treat them as slightly n
 the tyres really wore that day.</p>
 </div>
 <div class="facts">
-  <div class="fact"><div class="big">{100 * sg['stops match hindsight']:.0f}%</div><p>of plans chose the same number of stops as the best plan in hindsight.</p></div>
+  <div class="fact"><div class="big">{100 * sg['stops match hindsight']:.0f}%</div><p>of plans chose the same number of stops as the model's own best plan in hindsight.</p></div>
   <div class="fact"><div class="big">{100 * sg['stops match winner']:.0f}%</div><p>matched the winner, about as often as the hindsight plan itself ({100 * sg['hindsight stops match winner']:.0f}%).</p></div>
   <div class="fact"><div class="big">{100 * sg['plan starts on soft']:.0f}%</div><p>of plans start on softs. Only {100 * sg['winner started on soft']:.0f}% of winners did.</p></div>
 </div>
 <div class="read" style="margin-top:28px">
 <p>The soft tyre is the weak spot. In clean-air lap times, new softs are barely quicker than hards, so the model sees little
-reason to avoid them. Teams know softs also grain, overheat and drop off a cliff, which costs track position rather than lap time.
+reason to avoid them. Teams have reasons the model can't see: by Sunday most of their softs are used sets from qualifying,
+drivers manage their pace to make a set last, and softs grain, overheat and fall off a cliff.
 Whenever extra data nudged the plans toward what teams actually do, the lap-time model scored the result as slower.
 A model built on lap times alone can't settle that argument, so I scored the plans on finishing position too.</p>
 </div>
@@ -343,28 +510,34 @@ A model built on lap times alone can't settle that argument, so I scored the pla
 <h2>Where would they have finished?</h2>
 <p>For every top-10 finisher in {rp['races']} dry races from 2024 to 2026, I re-ran their race lap by lap with a different plan,
 while the other 19 cars drove exactly as they really did. Catching the car ahead isn't enough to pass it: the replayed car needs
-the pace advantage that real passes at that track have needed, learned from about 30,000 laps of close following. Monaco
-asks for twice the advantage Bahrain does.</p>
+the pace advantage that real passes at that track have needed, learned only from earlier seasons. Monaco asks for about twice
+the advantage Bahrain does.</p>
 </div>
 <div class="facts">
   <div class="fact"><div class="big">{rp["average finish, model plan"]:.2f}</div><p>average finish with the model's pre-race plan, against
-  {rp["average finish, team's real plan"]:.2f} with the team's own. On position the soft-tyre problem barely costs anything.</p></div>
-  <div class="fact"><div class="big">{rp["average finish, model plan + safety-car rule"]:.2f}</div><p>with one rule added: if a safety car
-  comes out within 10 laps of a planned stop, stop then. It beat the team's plan for {100 * rp["model + SC rule beats team plan"]:.0f}% of drivers
-  and lost for {100 * rp["model + SC rule loses to team plan"]:.0f}%.</p></div>
-  <div class="fact"><div class="big">{100 * rp["team plan replay within 1 place of the real result"]:.0f}%</div><p>of drivers finish within one
-  place of their real result when their team's real plan is replayed: a rough check that the replay behaves like a race.</p></div>
+  {rp["average finish, team's real plan"]:.2f} with the team's own plan replayed the same way: {_ci_words(rp_ci["model plan vs team's plan (same replay)"])}.</p></div>
+  <div class="fact"><div class="big">{rp["average finish, model plan + safety-car rule"]:.2f}</div><p>with one rule added: if a safety car or VSC is
+  out within {SC_WINDOW} laps of a planned stop, stop then. Against the team's plan: {_ci_words(rp_ci["model + SC rule vs team's plan (same replay)"])}.
+  The rule changed the outcome in {rp["races where the SC rule changed the plan"]} of {rp["races"]} races.</p></div>
+  <div class="fact"><div class="big">{rp["average finish, what these drivers really achieved"]:.2f}</div><p>is where these drivers really finished.
+  Replaying the teams' own plans gives {rp["average finish, team's real plan"]:.2f}, so the replay is {abs(rp["replay bias: team plan replayed minus real result (places)"]):.2f}
+  places {"too pessimistic" if rp["replay bias: team plan replayed minus real result (places)"] > 0 else "too optimistic"}. Compare plans with each other, not with the real results.</p></div>
 </div>
 <div class="read" style="margin-top:28px">
-<p>Two cautions. The other cars don't react to the replayed one, so undercuts and covering stops aren't in it. And the replay uses
-the same wear model as the plans, which still favours the model a little.</p>
+<p>Three cautions. The other cars don't react to the replayed one, so undercuts and covering stops aren't in it. Stops under a
+safety car are assumed to cost half the usual time. And the replay judges plans with the same wear model they came from: the best
+plan in hindsight finishes {rp_ci["best plan in hindsight vs team's plan (the replay's home advantage)"]["estimate"]:.2f} places ahead of the teams here,
+which is how much any plan of this kind is flattered. So read the model as level with the teams, and the safety-car rule as promising,
+not proven.</p>
 </div>
 </section>
 
 <section id="tried">
 <div class="read"><h2>What I tried, and what held up</h2>
-<p>Every idea was tuned on 2023 and then tested on 2024 to 2026, races it had never seen.</p></div>
+<p>Every idea was tuned on seasons up to 2023 and then tested on 2024 to 2026, races it had never seen.
+These are the ones that held up.</p></div>
 <table>{idea_rows}</table>
+<details class="more"><summary>Show the {n_other} that didn't</summary><table>{other_rows}</table></details>
 </section>
 
 <footer><p>Lap timing for 2018 to 2026 comes from <a href="https://github.com/TracingInsights">TracingInsights</a>, which archives

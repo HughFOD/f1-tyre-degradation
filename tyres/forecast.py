@@ -262,7 +262,11 @@ def range_coverage(w: pd.DataFrame) -> dict:
     return {"stints": int(len(h)), "inside 80% range": float(inside.mean()),
             "by year": {int(k): float(v) for k, v in inside.groupby(h["year"]).mean().items()},
             "by compound": {k: float(v) for k, v in inside.groupby(h["compound"]).mean().items()},
-            "average width, s per 20 laps": float(((h["range_high"] - h["range_low"]) * 19).mean())}
+            "average width, s per 20 laps": float(((h["range_high"] - h["range_low"]) * 19).mean()),
+            "below the range / above it": [float((h["slope"] < h["range_low"]).mean()), float((h["slope"] > h["range_high"]).mean())],
+            "by stint length": {lab: float(inside[m].mean()) for lab, m in
+                                (("8-13 laps", h["laps"] < 14), ("14-21 laps", h["laps"].between(14, 21)), ("22+ laps", h["laps"] > 21))},
+            "new tracks": float(inside[~h["track_seen_before"].astype(bool)].mean()) if (~h["track_seen_before"].astype(bool)).any() else None}
 
 
 # ---------- Pirelli's compound choice: match by rubber, not by label ----------

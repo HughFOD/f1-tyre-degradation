@@ -4,7 +4,7 @@
       "compound": "SOFT",
       "races": 25,
       "s per 20 laps per degC": -0.027,
-      "correlation": -0.262
+      "correlation": -0.263
     },
     {
       "compound": "MEDIUM",
@@ -21,10 +21,10 @@
   ],
   "team or driver wear": {
     "best setting (2023)": "team, k=100, last 20 races",
-    "2023 without": 0.7700201614021763,
-    "2023 with": 0.7391604029636922,
-    "2024-26 without": 0.9710801686959949,
-    "2024-26 with": 0.9659271380646147
+    "2023 without": 0.77002016140207,
+    "2023 with": 0.7391604029636079,
+    "2024-26 without": 0.9830134231497355,
+    "2024-26 with": 0.9746610449972767
   },
   "robust planning (2023)": [
     {
@@ -82,8 +82,8 @@
       "races": 20,
       "mean s lost vs best plan (lap-time model)": 6.83,
       "stops match winner": 0.55,
-      "first stop vs winner, laps later": 3.5,
-      "starts on soft": 0.45
+      "first stop vs winner, laps later": 4.05,
+      "starts on soft": 0.4
     }
   ],
   "practice in the pit plans (2023)": [
@@ -111,7 +111,7 @@
       "median s lost vs best plan": 4.65,
       "mean s lost": 15.73,
       "stops match winner": 0.45,
-      "first stop vs winner, laps later": 1.9,
+      "first stop vs winner, laps later": 1.6,
       "starts on soft": 0.75
     },
     {
@@ -134,10 +134,10 @@
     },
     {
       "track": "raced before",
-      "stints": 1568,
-      "typical": 0.993,
-      "track_history": 0.953,
-      "weekend": 0.925
+      "stints": 1635,
+      "typical": 1.0,
+      "track_history": 0.967,
+      "weekend": 0.929
     }
   ],
   "practice session weights": {
@@ -147,64 +147,119 @@
       "FP3": 0,
       "S": 1
     },
-    "2023 equal": 0.7552517719974742,
-    "2023 best": 0.7467272774539507,
-    "2024-26 equal": 0.9452955966921515,
-    "2024-26 best": 0.9404574030812461
+    "2023 equal": 0.7552517719973935,
+    "2023 best": 0.7467272774538661,
+    "2024-26 equal": 0.9489345691168853,
+    "2024-26 best": 0.9437660085931747
   },
   "Pirelli compound choices": {
     "2023": {
-      "label-based": 0.7700201614021763,
-      "rubber-matched": 0.7750517529112253,
+      "label-based": 0.77002016140207,
+      "rubber-matched": 0.7750517529111121,
       "races where Pirelli changed compounds": 9,
-      "...label-based there": 0.7830576576145005,
-      "...rubber-matched there": 0.8040963610178123
+      "...label-based there": 0.7830576576143636,
+      "...rubber-matched there": 0.8040963610176372
     },
     "2024-26": {
-      "label-based": 0.9710801686959949,
-      "rubber-matched": 0.971779900327398,
+      "label-based": 0.9830134231497355,
+      "rubber-matched": 0.9836856095289154,
       "races where Pirelli changed compounds": 14,
-      "...label-based there": 1.0817898587376278,
-      "...rubber-matched there": 1.1169019230863493
+      "...label-based there": 1.0817898587376367,
+      "...rubber-matched there": 1.1169019230864647
     },
     "median s lost after 20 laps, by rubber": {
       "13in C1": 0.21,
       "13in C2": 0.85,
-      "13in C3": 0.8,
-      "13in C4": 0.84,
+      "13in C3": 0.81,
+      "13in C4": 0.85,
       "13in C5": 0.01,
       "18in C0": 0.79,
-      "18in C1": 1.48,
+      "18in C1": 1.49,
       "18in C2": 1.06,
       "18in C3": 1.0,
-      "18in C4": 1.09,
+      "18in C4": 1.1,
       "18in C5": 0.83,
-      "2026 C1": 1.32,
+      "2026 C1": 1.33,
       "2026 C2": 0.96,
-      "2026 C3": 1.12,
-      "2026 C4": 0.94,
+      "2026 C3": 1.13,
+      "2026 C4": 0.95,
       "2026 C5": 0.4
     }
   },
   "noise floor (2024-26)": {
-    "matched pairs": 2063,
-    "teammate pairs": 158,
-    "unpredictable part, s per 20 laps (all pairs)": 0.5983580303994138,
-    "unpredictable part, s per 20 laps (teammates)": 0.6176812756068043
+    "matched pairs": 2262,
+    "teammate pairs": 175,
+    "unpredictable part, s per 20 laps (all pairs)": 0.6169102168445998,
+    "unpredictable part, s per 20 laps (teammates)": 0.6204889126152273
   },
-  "race replay choices (2023)": {
-    "drivers replayed": 165,
+  "race replay choices (2021-23)": {
+    "seasons": [
+      2021,
+      2022,
+      2023
+    ],
+    "drivers replayed": 424,
+    "races": 48,
     "average finish": {
-      "team": 5.33,
-      "model": 5.22,
-      "sc3": 4.95,
-      "sc6": 4.85,
-      "sc10": 4.85,
-      "sc15": 4.87,
-      "hindsight": 5.08,
-      "life_0.5": 5.34,
-      "life_0.75": 5.27,
-      "life_0.9": 5.22
+      "team": 5.349,
+      "model": 5.502,
+      "sc3": 5.387,
+      "sc6": 5.358,
+      "sc10": 5.377,
+      "sc15": 5.432,
+      "sc20": 5.783,
+      "hindsight": 4.939,
+      "life_0.5": 5.474,
+      "life_0.75": 5.389,
+      "life_0.9": 5.502
+    },
+    "average finish by season": {
+      "2021": {
+        "team": 4.93,
+        "model": 4.28,
+        "sc3": 4.28,
+        "sc6": 4.28,
+        "sc10": 4.28,
+        "sc15": 4.44,
+        "sc20": 4.44,
+        "hindsight": 3.79,
+        "life_0.5": 4.38,
+        "life_0.75": 4.29,
+        "life_0.9": 4.28
+      },
+      "2022": {
+        "team": 5.66,
+        "model": 6.67,
+        "sc3": 6.64,
+        "sc6": 6.61,
+        "sc10": 6.66,
+        "sc15": 6.66,
+        "sc20": 7.18,
+        "hindsight": 5.6,
+        "life_0.5": 6.38,
+        "life_0.75": 6.28,
+        "life_0.9": 6.67
+      },
+      "2023": {
+        "team": 5.33,
+        "model": 5.22,
+        "sc3": 4.95,
+        "sc6": 4.91,
+        "sc10": 4.91,
+        "sc15": 4.95,
+        "sc20": 5.36,
+        "hindsight": 5.08,
+        "life_0.5": 5.35,
+        "life_0.75": 5.28,
+        "life_0.9": 5.22
+      }
+    },
+    "races where the SC rule changed anything, by window": {
+      "3": 4,
+      "6": 5,
+      "10": 7,
+      "15": 11,
+      "20": 17
     }
   }
 }

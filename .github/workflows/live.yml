@@ -17,10 +17,12 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python live.py forecast
       - run: python live.py score
+      - name: rebuild the project page so it shows the latest forecast
+        run: python -c "from tyres import website; website.build()"
       - name: commit any new forecasts or scores
         run: |
           git config user.name "Hugh O'Donnell"
           git config user.email "hugh@coolabah.org"
-          git add forecasts
+          git add forecasts docs/index.html
           git diff --cached --quiet || git commit -m "Live tyre forecasts $(date -u +%Y-%m-%dT%H:%MZ)"
           git push
