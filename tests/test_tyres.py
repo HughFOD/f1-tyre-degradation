@@ -268,3 +268,45 @@ def test_rounds_follow_first_session_date(tmp_path):
         (p / "session_info.json").write_text(json.dumps({"t0_date": date}))
     w = list(live.weekends(2026, raw=tmp_path))
     assert [(x[1], x[4]) for x in w] == [("Early GP", 1), ("Late GP", 2)]
+
+
+def test_page_tabs_keep_every_old_address(tmp_path, monkeypatch):
+    """Links shared before the page had tabs must still land on a section inside a tab."""
+    import re
+    from tyres import website
+    monkeypatch.setattr(website, "DOCS", tmp_path)
+    page = Path(website.build()).read_text()
+    for old in ("latest", "explorer", "method", "forecast", "strategy", "replay", "undercut", "tried"):
+        assert page.count(f'id="{old}"') == 1
+    links = set(re.findall(r'href="#([\w-]+)"', page))
+    assert all(f'id="{x}"' in page for x in links)
+    assert page.count('class="panel') == page.split('class="tabs">')[1].split("</div>")[0].count("<a ")
+
+
+def test_opening_chart_copes_before_and_after_a_race(monkeypatch):
+    """The live job rebuilds the page on race weekends, when the newest race has no score or no fitted wear yet."""
+    from tyres import website
+    f = website.latest_forecast()
+    if f is None or "after the race" not in f:
+        return
+    unscored = {k: v for k, v in f.items() if k != "after the race"}
+    monkeypatch.setattr(website, "latest_forecast", lambda: unscored)
+    page = website.latest_section()
+    assert "What the winner did" not in page and "hasn't been scored yet" in page
+    monkeypatch.setattr(website, "latest_forecast", lambda: {**f, "year": 2099})      # scored, but not in wear_by_race.csv
+    assert "Both lanes use the forecast's wear" in website.latest_section()
+
+
+def test_page_builds_when_a_race_turns_wet(tmp_path, monkeypatch):
+    """Intermediates in the winner's or anyone's plan must not stop the live job from saving its scores."""
+    import copy
+    from tyres import website
+    f = copy.deepcopy(website.latest_forecast())
+    if f is None or "after the race" not in f:
+        return
+    top = f["after the race"]["top 10 plans"]
+    top[0]["plan"], top[6]["plan"], top[7]["plan"] = "I14 > M20 > S24", "S14 > I44", "W10 > N48"
+    monkeypatch.setattr(website, "latest_forecast", lambda: f)
+    monkeypatch.setattr(website, "DOCS", tmp_path)
+    page = Path(website.build()).read_text()
+    assert "intermediate for 14 laps" in page and "I44" in page

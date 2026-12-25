@@ -82,28 +82,27 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--asphalt);color:var(--chalk);font:400 17px/1.6 var(--wide);font-stretch:100%}
 a{color:var(--chalk);text-decoration-color:var(--dust);text-underline-offset:3px}
 a:hover{text-decoration-color:var(--chalk)}
-:focus-visible{outline:2px solid var(--medium);outline-offset:3px;border-radius:2px}
+:focus-visible{outline:2px solid var(--chalk);outline-offset:3px;border-radius:2px}
 .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
 .read{max-width:66ch}
 header.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;align-items:baseline;padding:22px 0 0;color:var(--dust);font-size:.92rem}
 header.top a{color:var(--dust)}
 h1,h2,h3{font-stretch:125%;font-weight:800;line-height:1.02;letter-spacing:-.01em;margin:0}
-h1{font-size:clamp(2.4rem,6.2vw,4.6rem);margin:0 0 18px;max-width:13em}
-.kicker{margin:56px 0 12px;color:var(--dust);font-size:1.05rem}
-.facts.hero{margin:0 0 20px}
+h1{font-size:clamp(1.95rem,5vw,3.5rem);margin:44px 0 14px;max-width:15em;text-wrap:balance}
 .trackselect{display:none;margin:0 0 16px}
-.trackselect select{font:600 1rem var(--wide);color:var(--chalk);background:var(--kerb);border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin-left:8px}
-@media (max-width:600px){.tracks{display:none}.trackselect{display:block}.chart text{font-size:16px}}
+.trackselect select{font:600 1rem var(--wide);color:var(--chalk);background:var(--kerb);border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin-left:8px;min-height:44px}
 details.more summary{cursor:pointer;color:var(--dust);margin:14px 0}
 .latest{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:40px;margin:22px 0 0}
+@media (min-width:760px){.latest.scored{grid-template:auto 1fr/1fr 1fr;gap:0 40px}.scored .happened{grid-area:1/1/3/2}}
 .latest h3{font-size:1.2rem;margin:0 0 12px}
 table.small{font-size:.9rem;margin:18px 0 8px}
 table.small th{width:auto}
-h2{font-size:clamp(1.6rem,3.4vw,2.4rem);margin:0 0 14px}
+h2{font-size:clamp(1.45rem,2.8vw,2.1rem);margin:0 0 14px;text-wrap:balance}
 h3{font-size:1.15rem;margin:0 0 6px}
-.lede{font-size:1.2rem;color:var(--dust);margin:0 0 36px;max-width:40em}
+.lede{font-size:1.1rem;line-height:1.5;color:var(--dust);margin:0 0 22px;max-width:40em}
 p{margin:0 0 1em}
-section{padding:96px 0 0}
+section{padding:40px 0 0;scroll-margin-top:52px}
+section+section{padding-top:72px}
 .muted{color:var(--dust)}
 .num{font-variant-numeric:tabular-nums;font-stretch:112%;font-weight:700}
 
@@ -112,7 +111,7 @@ section{padding:96px 0 0}
 @media (max-width:860px){.explorer{grid-template-columns:1fr}}
 .tracks{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
 .tracks button{font:600 .88rem var(--wide);font-stretch:110%;color:var(--dust);background:transparent;border:1px solid var(--line);
-border-radius:999px;padding:5px 12px;cursor:pointer}
+border-radius:999px;padding:0 13px;min-height:38px;cursor:pointer}
 .tracks button[aria-pressed=true]{color:var(--asphalt);background:var(--chalk);border-color:var(--chalk)}
 .tracks button:hover{color:var(--chalk);border-color:var(--dust)}
 .tracks button[aria-pressed=true]:hover{color:var(--asphalt)}
@@ -128,26 +127,77 @@ border-radius:999px;padding:5px 12px;cursor:pointer}
 border:7px solid;font:800 .85rem var(--wide);font-stretch:112%;background:#16191c;color:var(--chalk)}
 .plans{margin:6px 0 0}
 .plan{margin:0 0 14px}
-.plan .who{display:flex;justify-content:space-between;font-size:.9rem;color:var(--dust);margin:0 0 4px}
+.plan .who{font-size:.9rem;line-height:1.4;color:var(--dust);margin:0 0 5px}
+.plan .who b{display:block;color:var(--chalk);font-weight:600}
 .bar{display:flex;height:18px;border-radius:3px;overflow:hidden;background:var(--kerb)}
 .bar span{display:block;height:100%;border-right:2px solid var(--asphalt)}
 .bar span:last-child{border-right:0}
+.bar span,.err .t span,.uc-row .t *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .note{font-size:.92rem;color:var(--dust)}
 
-/* story charts */
-.bars{width:100%;max-width:760px;height:auto;display:block;margin:8px 0 6px}
-.bars text{fill:var(--chalk);font:500 14px var(--wide)}
-.bars .lab{fill:var(--dust)}
+/* forecast error bars */
+.err{max-width:760px;margin:22px 0 26px}
+.err .row{display:grid;grid-template-columns:17em 1fr;align-items:center;gap:4px 16px;margin:0 0 10px}
+.err .lab{color:var(--dust);font-size:.95rem}
+.err .t{position:relative;height:24px}
+.err .t span{display:block;height:100%;border-radius:0 2px 2px 0}
+.err .t b{position:absolute;top:0;line-height:24px;padding-left:8px;font-size:.95rem;white-space:nowrap}
+.err .t i{position:absolute;top:-5px;bottom:-5px;border-left:2px dashed var(--chalk)}
+
+/* the opening chart: wear climbing through each stint and dropping at each stop */
+.saw{margin:22px 0 0}
+.saw .key{margin:-4px 0 20px}
+.saw .lane{margin:0 0 20px}
+.saw .name{font-weight:700;font-size:1rem;margin:0}
+.saw .plot{position:relative;height:clamp(104px,15vw,150px);border-bottom:1px solid var(--dust)}
+.saw svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.saw .peak{position:absolute;transform:translate(-100%,-100%);font-size:.88rem;line-height:1.35;padding-right:2px;white-space:nowrap}
+.saw .laps{position:relative;height:1.7em;font-size:.88rem;color:var(--dust)}
+.saw .laps span{position:absolute;top:4px;white-space:nowrap}
+
+/* what the top 10 ran */
+.grid10{margin:10px 0 0}
+.grid10 div.r{display:grid;grid-template-columns:4.4em 1fr;align-items:center;margin:0 0 5px;font-size:.9rem;color:var(--dust)}
+.grid10 .bar{height:21px}
+.grid10 .bar span{color:#14171a;font-weight:700;font-size:.8rem;line-height:21px;padding-left:6px}
+
+/* tabs */
+.tabbar{position:sticky;top:0;z-index:5;background:var(--asphalt);border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:28px}
+.tabs a{display:flex;align-items:center;min-height:48px;font-weight:600;color:var(--dust);text-decoration:none;white-space:nowrap}
+.tabs a:hover{color:var(--chalk)}
+.tabs a[aria-selected=true]{color:var(--chalk);box-shadow:inset 0 -3px var(--chalk)}
+.js .panel:not(.on){display:none}
+.inner .lede{display:none}.inner h1{font-size:1.15rem;margin:20px 0 4px;max-width:none}      /* past Overview, the title shrinks to one line */
+section:focus{outline:none}
+.jump{display:flex;flex-wrap:wrap;gap:0 22px;margin:14px 0 -16px;font-size:.95rem}
+.jump a,.next a{display:inline-flex;align-items:center;min-height:44px}
+.next{margin:56px 0 0;font-weight:600}
+ul.cautions{margin:0 0 1em;padding-left:1.15em}ul.cautions li{margin:0 0 .5em}
+@media print{.js .panel:not(.on){display:block}.tabbar{position:static}}
+
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px;margin:26px 0 0}
 .fact .big{font-size:2.6rem;line-height:1;font-stretch:125%;font-weight:800;margin:0 0 8px;font-variant-numeric:tabular-nums}
 .fact p{color:var(--dust);margin:0}
 table{border-collapse:collapse;width:100%;max-width:900px;font-size:.96rem}
 td,th{padding:12px 14px 12px 0;border-top:1px solid var(--line);vertical-align:top;text-align:left}
 th{font-weight:700;width:34%}
-td.kept{color:var(--chalk)}td{color:var(--dust)}
+td{color:var(--dust)}table.small td{color:var(--chalk)}
 .verdict{display:inline-block;font-weight:700;color:var(--chalk);margin-right:6px}
-footer{margin:110px 0 48px;padding-top:18px;border-top:1px solid var(--line);color:var(--dust);font-size:.92rem}
+footer{margin:56px 0 48px;padding-top:18px;border-top:1px solid var(--line);color:var(--dust);font-size:.92rem}
 @media (prefers-reduced-motion:no-preference){.chart path.curve{transition:d .5s ease}}
+@media (max-width:600px){
+.wrap{padding:0 16px}
+h1{margin-top:28px}
+.tracks{display:none}.trackselect{display:block}
+.tabs{gap:0;justify-content:space-between}.tabs a{font-size:clamp(.82rem,3.9vw,.95rem)}
+section+section{padding-top:56px}
+.facts{gap:18px}
+.fact{display:grid;grid-template-columns:6rem 1fr;gap:12px}
+.fact .big{font-size:1.5rem}
+.err .row{grid-template-columns:1fr;margin-bottom:14px}
+table.small{font-size:.86rem}
+}
 """
 
 
@@ -217,10 +267,10 @@ function side(t){
     <p class="note">Scored on how the tyres actually wore that day, the model's plan was ${t.plan_cost.toFixed(1)} s slower than the best plan in hindsight.</p>`;
   const box=s.querySelector('.plans');
   const rows=[['Model, before the race',t.plans.model],['Best plan in hindsight',t.plans.hindsight],['What the winner did',t.plans.winner]];
-  if(t.no_softs) rows.splice(1,0,[`Without softs, ${t.no_softs.slower_by.toFixed(1)} s slower by the forecast`,t.no_softs.plan]);
+  if(t.no_softs) rows.splice(1,0,[`Best without softs, forecast ${t.no_softs.slower_by.toFixed(1)} s slower`,t.no_softs.plan]);
   for(const [label,plan] of rows){
     const d=document.createElement('div'); d.className='plan';
-    d.innerHTML=`<div class="who"><span>${label}</span><span>${words(plan)}</span></div>`;
+    d.innerHTML=`<div class="who"><b>${label}</b>${words(plan)}</div>`;
     d.appendChild(bar(plan, t.laps)); box.appendChild(d);
   }
 }
@@ -244,27 +294,64 @@ let rt; window.addEventListener('resize',()=>{clearTimeout(rt); rt=setTimeout(()
 """
 
 
+# Tabs. Without scripts every panel shows and the tab links jump down the page, so nothing depends on this.
+# Each section keeps its own address (#undercut, #replay, ...), which opens its tab and scrolls to it.
+TABS_JS = r"""
+(function(){
+const tabs=[...document.querySelectorAll('.tabs a')], panels=[...document.querySelectorAll('.panel')], bar=document.querySelector('.tabbar');
+const home=panels[0];
+document.querySelector('.tabs').setAttribute('role','tablist');
+tabs.forEach((a,i)=>{ a.id='tab-'+panels[i].id; a.setAttribute('role','tab'); a.setAttribute('aria-controls',panels[i].id);
+  panels[i].setAttribute('role','tabpanel'); panels[i].setAttribute('aria-labelledby',a.id); });
+function open(panel){
+  panels.forEach((p,i)=>{ const on=p===panel; p.classList.toggle('on',on); tabs[i].setAttribute('aria-selected',on); tabs[i].tabIndex=on?0:-1; });
+  document.body.classList.toggle('inner',panel!==home);
+  // a hidden chart has no width, so draw it now; a chart that fails must not take the tabs down with it
+  try{ draw(DATA[current]); }catch(e){ console.error(e); }
+  try{ drawUndercut(); }catch(e){ console.error(e); }
+}
+const find=hash=>{ let e=null; try{ e=document.getElementById(decodeURIComponent(hash.slice(1))); }catch(_){} return e&&e.closest('.panel')?e:null; };
+function place(e){            // a tab's first section starts at the tab bar; later ones scroll into view
+  const first=e.closest('.panel').querySelector('section');
+  if(e!==first) e.scrollIntoView(); else if(window.scrollY>barTop()) window.scrollTo(0,barTop());
+}
+function barTop(){ const p=bar.style.position; bar.style.position='static'; const y=bar.getBoundingClientRect().top+window.scrollY; bar.style.position=p; return y; }
+function go(hash,swap){       // swap: replace the history entry, so arrowing through tabs doesn't fill it
+  const e=find(hash); if(!e) return false;
+  history.replaceState({y:window.scrollY},'');
+  if(hash!==location.hash) history[swap?'replaceState':'pushState']({y:0},'',hash);
+  open(e.closest('.panel')); place(e); history.replaceState({y:window.scrollY},''); return true;
+}
+history.scrollRestoration='manual';
+document.addEventListener('click',ev=>{ const a=ev.target.closest('a[href^="#"]');
+  if(!a||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.button) return;
+  if(go(a.getAttribute('href'))){ ev.preventDefault(); if(!tabs.includes(a)){ const t=find(a.getAttribute('href')); t.tabIndex=-1; t.focus({preventScroll:true}); } } });
+document.querySelector('.tabs').addEventListener('keydown',ev=>{ const i=tabs.indexOf(document.activeElement); if(i<0) return;
+  const j={ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[ev.key];
+  if(ev.key===' '){ ev.preventDefault(); go(tabs[i].getAttribute('href')); }
+  if(j===undefined) return; ev.preventDefault(); go(tabs[j].getAttribute('href'),true); tabs[j].focus({preventScroll:true}); });
+let st; window.addEventListener('scroll',()=>{ clearTimeout(st); st=setTimeout(()=>history.replaceState({y:window.scrollY},''),120); },{passive:true});
+window.addEventListener('popstate',ev=>{ clearTimeout(st); const e=find(location.hash); open(e?e.closest('.panel'):home);
+  if(ev.state&&ev.state.y!==undefined) window.scrollTo(0,ev.state.y); else if(e) place(e); else window.scrollTo(0,0); });
+const e=find(location.hash), back=history.state; open(e?e.closest('.panel'):home);
+if(back&&back.y!==undefined) window.scrollTo(0,back.y);
+else if(e){ const put=()=>{ if(e!==e.closest('.panel').querySelector('section')) e.scrollIntoView(); else window.scrollTo(0,barTop()); };
+  put(); if(document.fonts) document.fonts.ready.then(put); }      // the web font can change heights
+})();
+"""
+
+
 def _error_bars(st: dict) -> str:
-    rows = [("Ignore tyre wear", st["err"]["fuel_only"], "var(--line)"),
-            ("Assume a typical race", st["err"]["typical"], "var(--line)"),
-            ("This track's history", st["err"]["track_history"], "var(--dust)"),
+    rows = [("Ignore tyre wear", st["err"]["fuel_only"], "#5b636b"),
+            ("Assume a typical race", st["err"]["typical"], "#5b636b"),
+            ("This track's history", st["err"]["track_history"], "#5b636b"),
             ("+ this weekend's practice", st["err"]["weekend"], "var(--model)"),
             ("Hindsight: fitted on the race itself", st["err"]["hindsight"], "#5b636b")]
-    W, L, rowh, mx = 760, 300, 46, 1.6
-    xs = lambda v: L + (W - L - 70) * v / mx
-    out = [f'<svg class="bars" viewBox="0 0 {W} {rowh * len(rows) + 40}" role="img" '
-           f'aria-label="Forecast error per 20-lap stint by method">']
-    for i, (lab, v, col) in enumerate(rows):
-        yy = i * rowh + 10
-        out.append(f'<text class="lab" x="0" y="{yy + 20}">{lab}</text>'
-                   f'<rect x="{L}" y="{yy + 4}" width="{xs(v) - L:.1f}" height="24" fill="{col}" rx="2"/>'
-                   f'<text x="{xs(v) + 8:.1f}" y="{yy + 21}" class="num">{v:.2f} s</text>')
-    fx = xs(st["floor"])
-    h = rowh * len(rows) + 10
-    out.append(f'<line x1="{fx:.1f}" x2="{fx:.1f}" y1="4" y2="{h}" stroke="var(--soft)" stroke-dasharray="4 4"/>'
-               f'<text x="{fx + 6:.1f}" y="{h + 22}" fill="var(--soft)" style="fill:var(--soft)">'
-               f'{st["floor"]:.2f} s: even matched stints differ this much</text></svg>')
-    return "".join(out)
+    at = lambda v: 100 * v / 1.75
+    out = "".join(f'<div class="row"><span class="lab">{lab}</span><div class="t"><span style="width:{at(v):.1f}%;background:{col}"></span>'
+                  f'<i style="left:{at(st["floor"]):.1f}%"></i><b class="num" style="left:{at(v):.1f}%">{v:.2f} s</b></div></div>'
+                  for lab, v, col in rows)
+    return (f'<div class="err">{out}<p class="note">Dashed line, {st["floor"]:.2f} s: even two matched stints differ this much.</p></div>')
 
 
 def _ci_words(x: dict, unit: str = "places") -> str:
@@ -276,14 +363,16 @@ def _ci_words(x: dict, unit: str = "places") -> str:
     return f"{size} (95% interval {lo:+.2f} to {hi:+.2f}{sure})"
 
 
-COLOUR = {"S": "var(--soft)", "M": "var(--medium)", "H": "var(--hard)"}
+COLOUR = {"S": "var(--soft)", "M": "var(--medium)", "H": "var(--hard)", "I": "#43a25f", "W": "#5b7fd6"}      # Pirelli's own colours
+OTHER = "#7b848c"                                    # a set the timing feed didn't name
 NAME = {"SOFT": "Soft", "MEDIUM": "Medium", "HARD": "Hard"}
-NAME_LETTER = {"S": "soft", "M": "medium", "H": "hard"}
+NAME_LETTER = {"S": "soft", "M": "medium", "H": "hard", "I": "intermediate", "W": "wet"}
+DRY = {"S": "SOFT", "M": "MEDIUM", "H": "HARD"}
 
 
 def _plan_bar(stints: list, total: int) -> str:
     """stints: [('S', 14), ('M', 20)] drawn as one bar, each stint as long as its share of the race."""
-    spans = "".join(f'<span style="width:{100 * n / total:.2f}%;background:{COLOUR[c]}"></span>' for c, n in stints)
+    spans = "".join(f'<span style="width:{100 * n / total:.2f}%;background:{COLOUR.get(c, OTHER)}"></span>' for c, n in stints)
     return f'<div class="bar" aria-hidden="true">{spans}</div>'
 
 
@@ -301,10 +390,73 @@ def latest_forecast() -> dict | None:
     return f
 
 
-def latest_section() -> str:
+def _lane(name: str, stints: list, params: dict, laps: int, ymax: float, faint: set = frozenset()) -> str:
+    """One row of the opening chart: wear climbs through each stint and drops to zero at the stop."""
+    shapes, peaks, labels, said, start = "", "", "", [], 0
+    for i, (c, n) in enumerate(stints):
+        ys, share, tyre = _wear(params, c, n), n / laps, NAME_LETTER.get(c, "unnamed tyre")
+        x = lambda a: 100 * (start + a) / laps
+        said.append(f"{tyre} for {n} laps" + (f", {ys[-1]:.1f} seconds a lap slower by the end" if ys else ""))
+        if ys:
+            pts = " ".join(f"{x(a):.2f},{100 - 100 * y / ymax:.2f}" for a, y in enumerate(ys))
+            shapes += f'<polygon points="{x(0):.2f},100 {pts} {x(n):.2f},100" fill="{COLOUR[c]}"{" opacity=.4" if c in faint else ""}/>'
+            if share >= .14:                         # shorter stints have no room for the number
+                peaks += f'<span class="peak num" style="left:{x(n):.2f}%;top:{100 - 100 * ys[-1] / ymax:.2f}%">+{ys[-1]:.1f} s</span>'
+        else:                                        # wet-weather tyres have no wear model: a flat block, no number
+            shapes += f'<rect x="{x(0):.2f}" y="88" width="{100 * share:.2f}" height="12" fill="{COLOUR.get(c, OTHER)}"/>'
+        text = f"{tyre}, {n} laps" if i == 0 and share >= .3 else f"{tyre} {n}" if share >= .4 or (share >= .2 and len(tyre) < 7) else f"{c}{n}" if share >= .09 else ""
+        labels += f'<span style="left:{x(0):.2f}%">{text}</span>'
+        start += n
+    return (f'<div class="lane" role="img" aria-label="{name}: {"; then ".join(said)}."><p class="name">{name}</p><div class="plot">'
+            f'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{shapes}</svg>{peaks}</div>'
+            f'<div class="laps">{labels}</div></div>')
+
+
+def _wear(params: dict, c: str, laps: int) -> list:
+    """Seconds a lap slower than a new tyre at each age. Never falls with age, as in the pit-plan search.
+    Empty for tyres the model doesn't cover (intermediates and wets)."""
+    if c not in DRY:
+        return []
+    out, m = [], 0.0
+    for a in range(laps + 1):
+        m = max(m, params[f"wear_{DRY[c]}"] * a + params[f"curve_{DRY[c]}"] * a * a / 100)
+        out.append(m)
+    return out
+
+
+def _opening_chart(f: dict, plan: list) -> str:
+    """The forecast plan above what the winner did. The winner's lane uses the wear fitted on that race when
+    output/wear_by_race.csv has it (run.py writes it), and the forecast's own wear until then."""
+    top = f.get("after the race", {}).get("top 10 plans", [])
+    lanes = [("Forecast, before the race", plan, f["params"], set())]
+    note = "Measured against a new tyre, with fuel burn taken out. Forecast wear is uncertain: its ranges are in the table below."
+    if top:
+        w = pd.read_csv(OUT / "wear_by_race.csv")
+        w = w[(w["year"] == f["year"]) & (w["race"] == f["race"])]
+        won = _parse(top[0]["plan"])
+        who = undercut.NAMES.get(top[0]["driver"], top[0]["driver"])
+        if len(w):
+            real = w.iloc[0].to_dict()
+            few = {c for c, _ in won if c in DRY and real[f"laps_{DRY[c]}"] < 100}
+            note += " The winner's lane uses wear fitted across the whole field, not just their own laps."
+            if few:
+                note += " Faded: too few clean laps on that tyre to be sure."
+        else:
+            real, few = f["params"], set()
+            note += " Both lanes use the forecast's wear."
+        if any(c not in DRY for c, _ in won):
+            note += " Flat blocks are tyres the wear model doesn't cover."
+        lanes.append((f"What the winner did ({who})", won, real, few))
+    laps = max(sum(n for _, n in s) for _, s, _, _ in lanes)
+    ymax = 1.28 * max([y for _, s, p, _ in lanes for c, n in s for y in _wear(p, c, n)[-1:]] + [0.5])       # headroom for the labels
+    return (f'<figure class="saw"><p class="key">Each slope is a set of tyres losing time, in seconds a lap. A new slope is a pit stop.</p>{"".join(_lane(n, s, p, laps, ymax, few) for n, s, p, few in lanes)}'
+            f'<figcaption class="note">{note}</figcaption></figure>')
+
+
+def latest_section(findings: str = "") -> str:
     f = latest_forecast()
     if f is None:
-        return ""
+        return f'<section id="latest">{findings}</section>'
     made = pd.Timestamp(f["made_at_utc"]).strftime("%a %-d %b %Y, %H:%M UTC")
     plan = [(x.split()[0][0], int(x.split()[1])) for x in f["plan"]["stints"]]
     total = sum(n for _, n in plan)
@@ -316,6 +468,13 @@ def latest_section() -> str:
         wear += (f'<tr><th scope="row">{NAME[k]}</th><td>{v["time lost to wear after 10 / 20 / 30 laps (s)"][1]:.2f} s</td>'
                  f'<td>{rng}</td></tr>')
     link = f'<a href="{REPO}/blob/main/{f["file"]}">the forecast file</a>'
+    after = f.get("after the race")
+    stops_word = lambda k: {0: "no", 1: "one", 2: "two", 3: "three", 4: "four"}.get(k, str(k))
+    n_stops = len(plan) - 1
+    title = f'{_track_label(f["race"], f["year"])} {f["year"]}: forecast {stops_word(n_stops)} stop{"" if n_stops == 1 else "s"}'
+    if after and after.get("top 10 plans"):
+        won = after["top 10 plans"][0]["plan"].count(">")
+        title += f", won with {stops_word(won)}" if won != n_stops else f", and {stops_word(won)} won it"
     plan_words = " then ".join(f"{NAME_LETTER[c]} for {n} laps" for c, n in plan)
     alt = [(x.split()[0][0], int(x.split()[1])) for x in f["plan"].get("best plan without softs", [])]
     alt_html = "" if not alt else (
@@ -323,23 +482,25 @@ def latest_section() -> str:
         f'{" then ".join(f"{NAME_LETTER[c]} for {n} laps" for c, n in alt)}.</p>{_plan_bar(alt, total)}')
     head = f"""
 <section id="latest">
-<div class="read">
-<h2>Latest forecast: {f["race"]} {f["year"]}</h2>
-<p>Made {made}, after the last practice session and before the race, and saved to GitHub so the time can't be changed
+<h2>{title}</h2>
+{_opening_chart(f, plan)}
+{findings}
+<div class="read" style="margin-top:64px">
+<h2>{f["race"]} {f["year"]} in detail</h2>
+<p>Forecast made {made}, after the last practice session and before the race, and saved to GitHub so the time can't be changed
 afterwards ({link}). It uses {f["uses"]["races before this one"]} earlier races and {f["uses"]["practice long runs this weekend"]}
 long runs from that weekend's practice.</p>
 </div>
-<div class="latest">
+<div class="latest{" scored" if after else ""}">"""
+    fc_html = f"""
 <div>
 <h3>The forecast</h3>
-<p class="note">Pit plan: {plan_words}. If a safety car is out near the stop, stop then.</p>
-{_plan_bar(plan, total)}
+<p>Pit plan: {plan_words}. If a safety car is out near the stop, stop then.</p>
 {alt_html}
 <table class="small"><tr><th scope="col">Tyre</th><th scope="col">Time lost after 20 laps</th><th scope="col">Could differ by (80% range)</th></tr>{wear}</table>
 </div>"""
-    after = f.get("after the race")
     if not after:
-        return head + """
+        return head + fc_html + """
 <div><h3>What happened</h3><p class="note">The race hasn't been scored yet. The score appears here after the flag.</p></div>
 </div>
 </section>"""
@@ -367,7 +528,7 @@ long runs from that weekend's practice.</p>
             second = [p[1][0] for p in tp if len(p) > 1]
             fc = NAME_LETTER[plan[1][0]]
             hit = sum(x == plan[1][0] for x in second)
-            used = " and ".join(sorted({NAME_LETTER[x] + "s" for x in second if x != plan[1][0]}))
+            used = " and ".join(sorted({NAME_LETTER.get(x, "unnamed tyre") + "s" for x in second if x != plan[1][0]}))
             if hit == len(second):
                 tyre_text = f" All of them used {fc}s for the second stint, as forecast."
             elif hit == 0:
@@ -375,18 +536,22 @@ long runs from that weekend's practice.</p>
             else:
                 tyre_text = f" The forecast said {fc}s for the second stint: {hit} of {len(second)} used them, the others {used}."
         verdict += f"<p><b>Pit plan:</b> {stop_text}{tyre_text}</p>"
-    verdict += '<p class="note">One race proves little. Each new race is added here, forecast before and scored after.</p>'
-    plans = "".join(
-        f'<div class="plan"><div class="who"><span>{t["position"]}. {t["driver"]}</span><span>{t["plan"]}</span></div>'
-        f'{_plan_bar(_parse(t["plan"]), total)}</div>' for t in top)
-    return head + f"""
-<div>
+    verdict += '<p class="note">One race proves little. The next forecast appears here after the last practice session of the next race.</p>'
+    letters = lambda p: "".join(f'<span style="width:{100 * n / total:.2f}%;background:{COLOUR.get(c, OTHER)}">{c}{n}</span>'
+                                for c, n in _parse(p))
+    plans = "".join(f'<div class="r"><span>{t["position"]}. {t["driver"]}</span><div class="bar">{letters(t["plan"])}</div></div>' for t in top)
+    seen = {c for t in top for c, _ in _parse(t["plan"])}
+    key = ", ".join(f"{k} {v}" for k, v in NAME_LETTER.items() if k in seen)
+    top_html = "" if not top else (f'<h3 style="margin-top:28px">What the top 10 ran</h3><p class="note" style="margin:0">Tyre and laps on each set: {key}.</p>'
+                                   f'<div class="grid10">{plans}</div>')
+    return head + fc_html + f"""
+<div class="happened">
 <h3>What happened</h3>
 {verdict}
 <table class="small"><tr><th scope="col">Tyre</th><th scope="col">Clean stints</th><th scope="col">Typical miss, 20 laps</th><th scope="col">Inside the range</th></tr>{rows}</table>
 <p class="note">A compound with only one or two clean stints says little either way.</p>
-{f'<p class="note" style="margin-top:18px">What the top 10 ran</p><div class="plans">{plans}</div>' if plans else ""}
 </div>
+<div>{top_html}</div>
 </div>
 </section>"""
 
@@ -428,27 +593,39 @@ def build() -> str:
     idea_rows = "".join(row(*i) for i in ideas if i[1] == "Kept")
     other_rows = "".join(row(*i) for i in ideas if i[1] != "Kept")
     n_other = sum(i[1] != "Kept" for i in ideas)
+    uw = undercut.headline()
+    findings = f"""<div style="margin-top:44px" id="findings"><h2>What I found</h2>
+<div class="facts" style="margin-top:20px">
+  <div class="fact"><div class="big">{st['err']['weekend']:.2f}&nbsp;s</div><p>typical forecast miss over a 20-lap stint, against {st['err']['fuel_only']:.2f} s
+  ignoring tyre wear and {st['err']['hindsight']:.2f} s even with hindsight. <a href="#forecast">How it was tested</a></p></div>
+  <div class="fact"><div class="big">Level</div><p>with the teams. Replaying top-10 drivers' races, the model's pit plans finish {rp["average finish, model plan"]:.2f}
+  on average and the teams' own {rp["average finish, team's real plan"]:.2f}, a gap well within the replay's error. <a href="#replay">The replay</a></p></div>
+  <div class="fact"><div class="big">{uw["worked"]}</div><p>of {uw["n"]} attempts to jump a rival by pitting first worked, against {uw["other"]} for the car behind when the
+  car in front stopped first. Teams choose when to try, so that isn't all cause. <a href="#undercut">When it works</a></p></div>
+</div>
+<p class="read" style="margin-top:24px"><b>The weak spot is the soft tyre:</b> {100 * sg['plan uses soft']:.0f}% of the model's plans use softs, and only {100 * sg['winner used soft']:.0f}% of winners did
+(<a href="#strategy">why</a>). Of {len(ideas)} ideas I looked at, <a href="#tried">{len(ideas) - n_other} held up</a>. The forecasts and pit plans are
+tested on 2024 to 2026, seasons the model never saw while it was being built.</p></div>"""
     body = f"""
 <div class="wrap">
-<header class="top"><span><a href="https://hughod.com/">Hugh O'Donnell</a></span><span><a href="{REPO}">Code and full write-up on GitHub</a></span></header>
+<header class="top"><span><a href="https://hughod.com/">Hugh O'Donnell</a></span><span><a href="{REPO}">Code on GitHub</a></span></header>
 
-<p class="kicker">Formula 1 tyre wear and pit stops</p>
 <h1>When F1 tyres wear out, and when to stop</h1>
-<p class="lede">I separated fuel burn from tyre wear in every Grand Prix since 2018, forecast each race's wear from earlier
-races and that weekend's practice, and tested the forecasts and the pit plans they lead to on 2024 to 2026, seasons the model
-never saw while it was being built. I also measured <a href="#undercut">when pitting before a rival gains the place</a>.</p>
+<p class="lede">I separated tyre wear from fuel burn in {st['races']} Formula 1 races since 2018, forecast it, and built pit plans from
+the forecasts. In a replay of {rp["races"]} races those plans did as well as
+the teams' own, but no better.</p>
 
-<div class="facts hero">
-  <div class="fact"><div class="big">{st['err']['weekend']:.2f} s</div><p>typical forecast miss over a 20-lap stint,
-  against {st['err']['fuel_only']:.2f} s ignoring tyre wear and {st['err']['hindsight']:.2f} s even with hindsight.</p></div>
-  <div class="fact"><div class="big">{100 * sg['stops match hindsight']:.0f}%</div><p>of pre-race pit plans pick the same number of stops
-  as the model's best plan in hindsight. The weak spot is the soft tyre.</p></div>
-  <div class="fact"><div class="big">{rp["average finish, model plan"]:.1f} vs {rp["average finish, team's real plan"]:.1f}</div><p>average finish
-  replaying top-10 drivers' races with the model's plan and with their team's: level, within the replay's error.</p></div>
+<nav class="tabbar" aria-label="Parts of this page"><div class="tabs">
+<a href="#latest">Overview</a><a href="#explorer">Tracks</a><a href="#undercut">Undercut</a><a href="#forecast">Accuracy</a><a href="#method">Method</a>
+</div></nav>
+<noscript><p class="note" style="margin-top:16px">The interactive charts need JavaScript. Everything else is below.</p></noscript>
+
+<div class="panel on" id="overview">
+{latest_section(findings)}
+<p class="next"><a href="#explorer">Next: compare every track</a></p>
 </div>
 
-{latest_section()}
-
+<div class="panel" id="tracks">
 <section id="explorer">
 <div class="read">
 <h2>Every track's latest race</h2>
@@ -459,26 +636,25 @@ never saw while it was being built. I also measured <a href="#undercut">when pit
 <div class="explorer">
   <figure style="margin:0">
     <svg id="curves" class="chart" viewBox="0 0 720 380" role="img" aria-label="Wear curves for the chosen track"></svg>
-    <div class="legend"><span><i></i>What happened (fitted on the race)</span><span><i class="dash"></i>Forecast before the race</span>
+    <div class="legend"><span><i></i>What happened (fitted on the race)</span><span><i class="dash"></i>Forecast from earlier races</span>
     <span><i style="border-color:var(--soft)"></i>Soft</span><span><i style="border-color:var(--medium)"></i>Medium</span><span><i style="border-color:var(--hard)"></i>Hard</span></div>
     <figcaption class="note" style="margin-top:8px">Seconds slower than a new tyre, with fuel burn and each driver's pace taken out.
-    A compound with too few clean laps in the race has only its forecast drawn.</figcaption>
+    A compound with too few clean laps in the race has only its forecast drawn. These forecasts and pit plans use earlier races only,
+    not that weekend's practice, so they can differ from the forecast made for the same race on the Overview tab.</figcaption>
   </figure>
   <aside id="side" class="side" aria-live="polite"></aside>
 </div>
 </section>
+<p class="next"><a href="#undercut">Next: when pitting early works</a></p>
+</div>
 
-<section id="method" class="read">
-<h2>Separating fuel from tyres</h2>
-<p>Within a stint, the fuel load falls and the tyres age together, lap after lap, so the two effects can't be told apart.
-A pit stop breaks the link: the tyres start again from new while the fuel keeps burning. Because drivers stop on different
-laps, every race has enough of those resets to separate them. Cars get about six hundredths of a second faster per lap from
-burning fuel and the track rubbering in together, in the range expected for fuel alone.</p>
-<p>Only laps that show real pace count: no safety cars, no pit laps, no lap 1, and no laps stuck within two seconds of the car
-in front. That last filter matters most. Without it the soft tyre looks slow, because softs are used at the start, when
-the field is still queued up. That leaves {st['races']} races and {st['long_runs']:,} practice long runs to learn from.</p>
-</section>
+<div class="panel" id="pit-early">
+{undercut.section(_track_label)}
+<p class="next"><a href="#forecast">Next: how good the forecasts and plans are</a></p>
+</div>
 
+<div class="panel" id="results">
+<p class="jump"><a href="#forecast">Wear forecasts</a><a href="#strategy">Pit plans</a><a href="#replay">Finishing positions</a></p>
 <section id="forecast">
 <div class="read">
 <h2>Can wear be forecast before the race?</h2>
@@ -487,7 +663,7 @@ that weekend's practice, then compared with what happened. The error below is fo
 </div>
 {_error_bars(st)}
 <div class="read">
-<p>Modelling wear at all is most of the gain. The red line is the part nobody can forecast: two stints from the same race,
+<p>Modelling wear at all is most of the gain. The dashed line is the part nobody can forecast: two stints from the same race,
 on the same compound and at the same tyre ages still differ by that much, from traffic and from how each driver managed the tyres.
 Fitting on the race itself gets close to that line, so only about a third of the remaining error could ever be won back.</p>
 <p>Each forecast also comes with a range meant to hold 80% of the time. It held {100 * rg['inside 80% range']:.0f}% of the time
@@ -501,7 +677,7 @@ and about as often on short stints ({100 * rg['by stint length']['8-13 laps']:.0
 <div class="read">
 <h2>Why the pit plans fall short</h2>
 <p>For each of {sg['dry races']} dry races I took the fastest one or two-stop plan under the pre-race forecast and scored it on how
-the tyres really wore that day.</p>
+the tyres really wore that day. These plans, and the replay below, use earlier races only, not that weekend's practice.</p>
 </div>
 <div class="facts">
   <div class="fact"><div class="big">{100 * sg['stops match hindsight']:.0f}%</div><p>of plans chose the same number of stops as the model's own best plan in hindsight.</p></div>
@@ -510,14 +686,16 @@ the tyres really wore that day.</p>
 </div>
 <div class="read" style="margin-top:28px">
 <p>The soft tyre is the weak spot, and the choice is usually close: where a plan uses softs, it beats the best plan without them by
-a median of {sg['when the plan uses softs, faster than the best plan without them by, median s']:.1f} s over the whole race. The track pages above show both.</p>
+a median of {sg['when the plan uses softs, faster than the best plan without them by, median s']:.1f} s over the whole race. The <a href="#explorer">Tracks tab</a> shows both.</p>
 <p>Softs probably look better in race data than they are. In practice they lose more time per lap than mediums, but in races the two wear
 about the same, most likely because drivers nurse them over short stints. The model takes that at face value and plans longer soft
-stints than teams run. Teams may have other reasons it can't see: some of their softs are used sets, drivers manage their pace to
+stints than teams run.</p>
+<details class="more"><summary>What the model can't see about softs</summary>
+<p>Teams may have other reasons it can't see: some of their softs are used sets, drivers manage their pace to
 make a set last, and softs grain, overheat and fall off a cliff. The order of the stints makes no difference to the model, so each
 plan follows the order teams have used most.
 Whenever extra data nudged the plans toward what teams actually do, the lap-time model scored the result as slower.
-A model built on lap times alone can't settle that argument, so I scored the plans on finishing position too.</p>
+A model built on lap times alone can't settle that argument, so I scored the plans on finishing position too.</p></details>
 </div>
 </section>
 
@@ -540,15 +718,34 @@ the advantage Bahrain does.</p>
   places {"too pessimistic" if rp["replay bias: team plan replayed minus real result (places)"] > 0 else "too optimistic"}. Compare plans with each other, not with the real results.</p></div>
 </div>
 <div class="read" style="margin-top:28px">
-<p>Four cautions. The other cars don't react to the replayed one, so undercuts and covering stops aren't in it. Stops under a
-safety car are assumed to cost half the usual time. Every stint is replayed on new tyres, though teams sometimes start on used ones. And the replay judges plans with the same wear model they came from: the best
-plan in hindsight finishes {rp_ci["best plan in hindsight vs team's plan (the replay's home advantage)"]["estimate"]:.2f} places ahead of the teams here,
-which is how much any plan of this kind is flattered. So read the model as level with the teams, and the safety-car rule as promising,
-not proven.</p>
+<p><b>Read the model as level with the teams, and the safety-car rule as promising, not proven.</b> Four cautions:</p>
+<ul class="cautions"><li>The other cars don't react to the replayed one, so undercuts and covering stops aren't in it.</li>
+<li>Stops under a safety car are assumed to cost half the usual time.</li>
+<li>Every stint is replayed on new tyres, though teams sometimes start on used ones.</li>
+<li>The replay judges plans with the same wear model they came from. The best plan in hindsight finishes
+{rp_ci["best plan in hindsight vs team's plan (the replay's home advantage)"]["estimate"]:.2f} places ahead of the teams here,
+which is how much any plan of this kind is flattered.</li></ul>
 </div>
 </section>
 
-{undercut.section(_track_label)}
+<p class="next"><a href="#method">Next: how it works, and what I tried</a></p>
+</div>
+
+<div class="panel" id="how">
+<p class="jump"><a href="#method">Fuel and tyres</a><a href="#tried">What I tried</a></p>
+<section id="method" class="read">
+<h2>Separating fuel from tyres</h2>
+<p>Each race's wear is forecast from earlier races and that weekend's practice. I tested the forecasts, and pit plans built from
+earlier races alone, on 2024 to 2026, seasons the model never saw while it was being built.</p>
+<p>Within a stint, the fuel load falls and the tyres age together, lap after lap, so the two effects can't be told apart.
+A pit stop breaks the link: the tyres start again from new while the fuel keeps burning. Because drivers stop on different
+laps, every race has enough of those resets to separate them. Cars get about six hundredths of a second faster per lap from
+burning fuel and the track rubbering in together, in the range expected for fuel alone.</p>
+<p>Only laps that show real pace count: no safety cars, no pit laps, no lap 1, and no laps stuck within two seconds of the car
+in front. That last filter matters most. Without it the soft tyre looks slow, because softs are used at the start, when
+the field is still queued up. That leaves {st['races']} races and {st['long_runs']:,} practice long runs to learn from.</p>
+</section>
+
 <section id="tried">
 <div class="read"><h2>What I tried, and what held up</h2>
 <p>Every idea was tuned on seasons up to 2023 and then tested on 2024 to 2026, races it had never seen.
@@ -556,6 +753,7 @@ These are the ones that held up.</p></div>
 <table>{idea_rows}</table>
 <details class="more"><summary>Show the {n_other} that didn't</summary><table>{other_rows}</table></details>
 </section>
+</div>
 
 <footer><p>Lap timing for 2018 to 2026 comes from <a href="https://github.com/TracingInsights">TracingInsights</a>, which archives
 the official live-timing feed. Pirelli's compound choices are in the repository with a source for every race. This is an unofficial
@@ -565,14 +763,17 @@ project, not associated with Formula 1 or Pirelli.</p>
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>When F1 tyres wear out, and when to stop | Hugh O'Donnell</title>
-<meta property="og:title" content="When F1 tyres wear out, and when to stop"><meta property="og:description" content="Tyre wear separated from fuel burn for every F1 race since 2018, forecast before each race and tested on pit strategy, plus when pitting early gains a place."><meta property="og:image" content="https://hughod.com/f1-tyre-degradation/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://hughod.com/f1-tyre-degradation/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="Tyre wear separated from fuel burn for every F1 race since 2018, forecast before each race and tested on pit strategy, plus when pitting early gains a place.">
+<meta property="og:title" content="When F1 tyres wear out, and when to stop"><meta property="og:description" content="Tyre wear separated from fuel burn for {st['races']} F1 races since 2018, forecast before each race and tested on pit strategy, plus when pitting early gains a place."><meta property="og:image" content="https://hughod.com/f1-tyre-degradation/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://hughod.com/f1-tyre-degradation/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Tyre wear separated from fuel burn for {st['races']} F1 races since 2018, forecast before each race and tested on pit strategy, plus when pitting early gains a place.">
 <link rel="canonical" href="{SITE}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%2324282c' stroke='%23ee3b2b' stroke-width='6'/%3E%3C/svg%3E">
-<style>{CSS}{undercut.CSS}</style></head><body>{body}
-<script>{JS.replace("__DATA__", json.dumps(data))}{undercut.script(_track_label)}</script></body></html>"""
+<script>document.documentElement.className="js"</script>
+<style>{undercut.CSS}{CSS}</style></head><body>{body}
+<script>{JS.replace("__DATA__", json.dumps(data))}</script>
+<script>{undercut.script(_track_label)}</script>
+<script>{TABS_JS}</script></body></html>"""
     DOCS.mkdir(exist_ok=True)
     (DOCS / "index.html").write_text(page)
     return str(DOCS / "index.html")

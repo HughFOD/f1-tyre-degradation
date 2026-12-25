@@ -121,10 +121,10 @@ CSS = r"""
 /* pitting early */
 .uc-pick{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:0 0 14px}
 .uc-pick .seg{display:flex;flex-wrap:wrap;gap:6px}
-.uc-pick button{font:600 .88rem var(--wide);font-stretch:110%;color:var(--dust);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer}
+.uc-pick button{font:600 .88rem var(--wide);font-stretch:110%;color:var(--dust);background:transparent;border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:44px;cursor:pointer}
 .uc-pick button:hover{color:var(--chalk);border-color:var(--dust)}
 .uc-pick button[aria-pressed=true]{color:var(--asphalt);background:var(--chalk);border-color:var(--chalk)}
-#undercut select{font:600 1rem var(--wide);color:var(--chalk);background:var(--kerb);border:1px solid var(--line);border-radius:4px;padding:8px 10px;max-width:100%}
+#undercut select{font:600 1rem var(--wide);color:var(--chalk);background:var(--kerb);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-height:44px;max-width:100%}
 #undercut .chart circle{cursor:pointer}
 #undercut .side select{width:100%;margin:4px 0 18px}
 #undercut dl{margin:0 0 12px}
@@ -170,7 +170,7 @@ function plot(){
   document.getElementById('uc-count').textContent=n?`${w} of ${n} worked (${Math.round(100*w/n)}%)${n<10?'. Too few to read much into.':'.'}`:'No attempts match.';
 }
 function fill(){ const l=shown().slice().sort((a,b)=>label(a)<label(b)?-1:1); who.innerHTML='';
-  l.forEach(b=>{const o=document.createElement('option');o.value=B.indexOf(b);o.textContent=label(b)+`, lap ${b[4]}`;who.appendChild(o);});
+  l.forEach(b=>{const o=document.createElement('option');o.value=B.indexOf(b);o.textContent=`${b[0]} ${b[1]}: ${b[2]} on ${b[3]}, lap ${b[4]}`;who.appendChild(o);});
   if(!l.includes(cur)) cur=l[0]||null; if(cur) who.value=B.indexOf(cur); }
 function show(b){ cur=b; if(b) who.value=B.indexOf(b); plot(); if(!b){side.innerHTML='';return;}
   const net=b[7]+b[8]-b[5], C=nm(b[2]), D=nm(b[3]);
@@ -185,6 +185,7 @@ document.querySelectorAll('.uc-pick button').forEach(b=>b.addEventListener('clic
   document.querySelectorAll('.uc-pick button').forEach(o=>o.setAttribute('aria-pressed',o===b)); refresh(); }));
 trk.addEventListener('change',refresh); who.addEventListener('change',()=>show(B[+who.value]));
 cur=B.find(b=>b[0]==='Austin'&&b[1]===2021&&b[2]==='VER')||B[0]; refresh();
+window.drawUndercut=plot;      // the tabs redraw it when it comes into view
 let rt; window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(plot,150);});
 })();
 """
@@ -201,6 +202,11 @@ def script(place) -> str:
     rows = [[place(r.race, r.year), r.year, r.chaser, r.leader, r.lap, round(r.gap, 2), int(r.wait), round(r.tyre_gain, 2),
              round(r.stop_gain, 2), r.worked] for r in b.itertuples()]
     return JS.replace("__UNDERCUT__", json.dumps({"names": NAMES, "battles": rows}, ensure_ascii=False))
+
+
+def headline() -> dict:
+    w = _load()[0]["worked"]
+    return {"n": w["chaser first"]["n"], "worked": f"{100 * w['chaser first']['value']:.0f}%", "other": f"{100 * w['leader first']['value']:.0f}%"}
 
 
 def section(place) -> str:
@@ -238,11 +244,11 @@ Dots on the wrong side of the line were decided by the pit stops themselves.</p>
 </div>
 <div class="uc-pick"><span class="note">Rival answered</span><div class="seg" role="group" aria-label="How soon the rival stopped">
 <button type="button" data-wait="all" aria-pressed="true">Any time</button><button type="button" data-wait="1" aria-pressed="false">Next lap</button><button type="button" data-wait="2" aria-pressed="false">2 to 5 laps later</button></div>
-<label><span class="note">Track</span> <select id="uc-track"><option value="">All tracks</option></select></label></div>
+<label><span class="note" style="margin-right:8px">Track</span> <select id="uc-track"><option value="">All tracks</option></select></label></div>
 <div class="explorer">
 <figure style="margin:0"><svg id="uc" class="chart" viewBox="0 0 720 460" role="img" aria-label="Every undercut attempt: gap before the stop against time gained on fresh tyres"></svg>
 <div class="legend"><span><span class="uc-key"></span>Worked</span><span><span class="uc-key no"></span>Didn't work</span><span><i class="dash" style="border-color:var(--chalk)"></i>Break-even on tyres alone</span></div>
-<figcaption class="note" style="margin-top:8px"><b id="uc-count" aria-live="polite"></b> Left out: {w['chaser first']['n'] - st['attempts']} attempts with a stop or stint over 15 s off normal, such as damage or a spin. Dots beyond the scale sit at its edge.</figcaption></figure>
+<figcaption class="note" style="margin-top:8px"><b id="uc-count" aria-live="polite"></b> The chart leaves out {w['chaser first']['n'] - st['attempts']} of the {w['chaser first']['n']} attempts, those with a stop or stint over 15 s off normal, such as damage or a spin. Dots beyond the scale sit at its edge.</figcaption></figure>
 <aside class="side"><label class="note" for="uc-who">Pick an attempt, or tap a dot</label><select id="uc-who"></select><div id="uc-side" aria-live="polite"></div></aside>
 </div>
 
@@ -263,10 +269,12 @@ Australia is left out: its range is too wide to draw.</p></div>
 <p>The place usually lasts: drivers who got ahead were still ahead at the flag {pc(fl['worked'])} of the time. Pit stops swing plenty of these fights,
 too. {st['wins only thanks to the stops']} of {st['wins']} successes needed a quicker stop than the rival's, and {st['losses only because of the stops']} failures would have
 worked with equal stops.</p>
-<p>Three cautions. Teams choose when to try this, so the {pc(w['chaser first'])} against {pc(w['leader first'])} isn't all caused by stopping early.
-Only fights where the second car stopped within five laps count: {fu['rival stopped within 5 laps']} of {fu['early stops within 3 s']:,} early stops, before
-removing safety cars and wet tyres. And this explains past races better than it predicts one: on 2024 to 2026, knowing the gap cut the
-prediction error by only {100 * (1 - pr['gap'] / pr['always say the average']):.0f}%.</p>
+<p>Three cautions:</p>
+<ul class="cautions"><li>Teams choose when to try this, so the {pc(w['chaser first'])} against {pc(w['leader first'])} isn't all caused by stopping early.</li>
+<li>Only fights where the second car stopped within five laps count: {fu['rival stopped within 5 laps']} of {fu['early stops within 3 s']:,} early stops, before
+removing safety cars and wet tyres.</li>
+<li>This explains past races better than it predicts one: on 2024 to 2026, knowing the gap cut the
+prediction error by only {100 * (1 - pr['gap'] / pr['always say the average']):.0f}%.</li></ul>
 </div>
 </section>
 """
