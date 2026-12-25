@@ -21,10 +21,10 @@
   ],
   "team or driver wear": {
     "best setting (2023)": "team, k=100, last 20 races",
-    "2023 without": 0.77002016140207,
-    "2023 with": 0.7391604029636079,
-    "2024-26 without": 0.9830134231497355,
-    "2024-26 with": 0.9746610449972767
+    "2023 without": 0.7700201614021763,
+    "2023 with": 0.7391604029636922,
+    "2024-26 without": 0.9830134231497408,
+    "2024-26 with": 0.9746610449972871
   },
   "robust planning (2023)": [
     {
@@ -82,8 +82,8 @@
       "races": 20,
       "mean s lost vs best plan (lap-time model)": 6.83,
       "stops match winner": 0.55,
-      "first stop vs winner, laps later": 4.05,
-      "starts on soft": 0.4
+      "first stop vs winner, laps later": 3.5,
+      "starts on soft": 0.45
     }
   ],
   "practice in the pit plans (2023)": [
@@ -154,18 +154,18 @@
   },
   "Pirelli compound choices": {
     "2023": {
-      "label-based": 0.77002016140207,
-      "rubber-matched": 0.7750517529111121,
+      "label-based": 0.7700201614021763,
+      "rubber-matched": 0.7750517529112253,
       "races where Pirelli changed compounds": 9,
-      "...label-based there": 0.7830576576143636,
-      "...rubber-matched there": 0.8040963610176372
+      "...label-based there": 0.7830576576145005,
+      "...rubber-matched there": 0.8040963610178123
     },
     "2024-26": {
-      "label-based": 0.9830134231497355,
-      "rubber-matched": 0.9836856095289154,
+      "label-based": 0.9830134231497408,
+      "rubber-matched": 0.9836856095289089,
       "races where Pirelli changed compounds": 14,
-      "...label-based there": 1.0817898587376367,
-      "...rubber-matched there": 1.1169019230864647
+      "...label-based there": 1.0817898587376278,
+      "...rubber-matched there": 1.1169019230863493
     },
     "median s lost after 20 laps, by rubber": {
       "13in C1": 0.21,
@@ -202,16 +202,16 @@
     "races": 48,
     "average finish": {
       "team": 5.349,
-      "model": 5.502,
-      "sc3": 5.387,
-      "sc6": 5.358,
-      "sc10": 5.377,
-      "sc15": 5.432,
-      "sc20": 5.783,
-      "hindsight": 4.939,
-      "life_0.5": 5.474,
-      "life_0.75": 5.389,
-      "life_0.9": 5.502
+      "model": 5.486,
+      "sc3": 5.37,
+      "sc6": 5.342,
+      "sc10": 5.361,
+      "sc15": 5.415,
+      "sc20": 5.802,
+      "hindsight": 4.974,
+      "life_0.5": 5.42,
+      "life_0.75": 5.382,
+      "life_0.9": 5.486
     },
     "average finish by season": {
       "2021": {
@@ -229,16 +229,16 @@
       },
       "2022": {
         "team": 5.66,
-        "model": 6.67,
-        "sc3": 6.64,
-        "sc6": 6.61,
-        "sc10": 6.66,
-        "sc15": 6.66,
-        "sc20": 7.18,
-        "hindsight": 5.6,
-        "life_0.5": 6.38,
-        "life_0.75": 6.28,
-        "life_0.9": 6.67
+        "model": 6.62,
+        "sc3": 6.59,
+        "sc6": 6.56,
+        "sc10": 6.61,
+        "sc15": 6.61,
+        "sc20": 7.24,
+        "hindsight": 5.69,
+        "life_0.5": 6.22,
+        "life_0.75": 6.27,
+        "life_0.9": 6.62
       },
       "2023": {
         "team": 5.33,
@@ -250,7 +250,7 @@
         "sc20": 5.36,
         "hindsight": 5.08,
         "life_0.5": 5.35,
-        "life_0.75": 5.28,
+        "life_0.75": 5.27,
         "life_0.9": 5.22
       }
     },

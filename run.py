@@ -99,6 +99,8 @@ def main():
             "stops match winner": round(float((e["plan_stops"] == e["winner_stops"]).mean()), 2),
             "hindsight stops match winner": round(float((e["hindsight_stops"] == e["winner_stops"]).mean()), 2),
             "first stop, model minus winner, mean laps": round(float((e["plan_first_stop"] - e["winner_first_stop"]).mean()), 1),
+            "plan uses soft": round(float(e["plan"].str.contains("S").mean()), 2),
+            "winner used soft": round(float(e["winner_plan"].str.contains("S").mean()), 2),
             "plan starts on soft": round(float(e["plan"].str.startswith("S").mean()), 2),
             "winner started on soft": round(float(e["winner_plan"].str.startswith("S").mean()), 2),
             "races with SC/VSC": int(sc.sum()),

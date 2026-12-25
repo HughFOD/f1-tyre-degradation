@@ -55,6 +55,25 @@ def plan_time(p: dict, comps, lens, pit_loss: float, table: dict | None = None) 
     return sum(tyre_cost(p, c, l) for c, l in zip(comps, lens)) + pit_loss * (len(comps) - 1)
 
 
+# The order a plan's stints are run in. A plan's time is the sum of its stints, so every order of the
+# same stints is exactly as fast to this model and it can't choose between them. Instead, each set of
+# compounds is run in the order top-10 finishers used most in 2018-2023 (before the 2024-26 test).
+# Mostly clear-cut; soft-hard-soft (5 drivers, against 4 for soft-soft-hard) is nearly a coin toss.
+STINT_ORDER = {tuple(sorted(o)): o for o in (
+    ("SOFT", "MEDIUM"), ("SOFT", "HARD"), ("MEDIUM", "HARD"),
+    ("SOFT", "MEDIUM", "SOFT"), ("SOFT", "HARD", "SOFT"), ("SOFT", "MEDIUM", "MEDIUM"),
+    ("SOFT", "HARD", "HARD"), ("MEDIUM", "HARD", "MEDIUM"), ("MEDIUM", "HARD", "HARD"),
+    ("MEDIUM", "HARD", "SOFT"))}
+
+
+def arrange(comps, lens) -> tuple:
+    """The same stints in the usual order; two stints on one compound go shorter first,
+    which is only a convention (teams did either)."""
+    left = {c: sorted(l for x, l in zip(comps, lens) if x == c) for c in set(comps)}
+    order = STINT_ORDER[tuple(sorted(comps))]
+    return order, tuple(left[c].pop(0) for c in order)
+
+
 def best_plan(p: dict, total_laps: int, pit_loss: float, max_stint: dict) -> dict:
     best = None
     table = cost_table(p, total_laps)
@@ -62,6 +81,7 @@ def best_plan(p: dict, total_laps: int, pit_loss: float, max_stint: dict) -> dic
         t = plan_time(p, comps, lens, pit_loss, table)
         if best is None or t < best["time"]:
             best = {"compounds": comps, "laps": lens, "time": t}
+    best["compounds"], best["laps"] = arrange(best["compounds"], best["laps"])
     best["stops"] = len(best["compounds"]) - 1
     best["first_stop"] = best["laps"][0]
     return best
@@ -259,7 +279,17 @@ def robust_choice(fc: dict, dev: pd.DataFrame, total: int, pit_f: float, sc_per_
     for r in rows:
         p = {k: fc[k] + v for k, v in zip(dev.columns, r)}
         tot += plan_times(p, total, C, L, stops, stop_laps, pit_f, sc_near)
-    return int(np.argmin(tot))
+    return int(np.argmin(np.where(usual_order(C, L), tot, np.inf)))
+
+
+def usual_order(C, L) -> np.ndarray:
+    """Which plans in plan_matrix already have their stints in the usual order (see STINT_ORDER)."""
+    out = np.zeros(len(C), bool)
+    for i, (cs, ls) in enumerate(zip(C, L)):
+        n = int((ls > 0).sum())
+        comps, lens = tuple(COMPOUNDS[c] for c in cs[:n]), tuple(int(l) for l in ls[:n])
+        out[i] = (comps, lens) == arrange(comps, lens)
+    return out
 
 
 def describe(C, L, i) -> str:
@@ -317,7 +347,7 @@ def evaluate_robust(d: pd.DataFrame, c: pd.DataFrame, years, ridge: float, k: fl
         truth = plan_times(hind, total, C, L, stops, stop_laps, pit_h, near)
         best = truth.min()
 
-        plain = int(np.argmin(plan_times(fc, total, C, L, stops, stop_laps, pit_f)))
+        plain = int(np.argmin(np.where(usual_order(C, L), plan_times(fc, total, C, L, stops, stop_laps, pit_f), np.inf)))
         spread = dev if use_spread else dev.iloc[:0]
         rob = robust_choice(fc, spread, total, pit_f, sc_per_lap if use_sc else 0.0, mats, n=n,
                             seed=int(date.value % 2**31), reach=reach)

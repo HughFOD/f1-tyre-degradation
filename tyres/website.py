@@ -267,7 +267,8 @@ def _ci_words(x: dict, unit: str = "places") -> str:
     e, (lo, hi) = x["estimate"], x["95% interval"]
     way = "better" if e >= 0 else "worse"
     sure = "" if lo > 0 or hi < 0 else ", not clearly different from zero"
-    return f"{abs(e):.2f} {unit} {way} (95% interval {lo:+.2f} to {hi:+.2f}{sure})"
+    size = "no difference on average" if abs(e) < 0.005 else f"{abs(e):.2f} {unit} {way}"
+    return f"{size} (95% interval {lo:+.2f} to {hi:+.2f}{sure})"
 
 
 COLOUR = {"S": "var(--soft)", "M": "var(--medium)", "H": "var(--hard)"}
@@ -409,6 +410,7 @@ def build() -> str:
          "replay more optimistic about every plan rather than more accurate."),
         ("Tyre-life limits from when teams pitted", "Didn't help", "Capping stints at the age most earlier stints there had reached "
          "looked better on 2021 to 2023, then made no difference on 2024 to 2026."),
+        ("Rebuilding each driver's tyre sets", "Stopped", "Lap data couldn't show reliably which used sets each driver had left, so no plans were built on it."),
         ("Pirelli's track ratings", "Not tested", "Only two seasons exist in a usable form, too few to test fairly."),
         ("Wet races", "Not tested", "Too few: about one or two a season. Intermediates barely wear anyway; the drying track matters more."),
     ]
@@ -494,12 +496,13 @@ the tyres really wore that day.</p>
 <div class="facts">
   <div class="fact"><div class="big">{100 * sg['stops match hindsight']:.0f}%</div><p>of plans chose the same number of stops as the model's own best plan in hindsight.</p></div>
   <div class="fact"><div class="big">{100 * sg['stops match winner']:.0f}%</div><p>matched the winner, about as often as the hindsight plan itself ({100 * sg['hindsight stops match winner']:.0f}%).</p></div>
-  <div class="fact"><div class="big">{100 * sg['plan starts on soft']:.0f}%</div><p>of plans start on softs. Only {100 * sg['winner started on soft']:.0f}% of winners did.</p></div>
+  <div class="fact"><div class="big">{100 * sg['plan uses soft']:.0f}%</div><p>of plans use softs. Only {100 * sg['winner used soft']:.0f}% of winners did.</p></div>
 </div>
 <div class="read" style="margin-top:28px">
 <p>The soft tyre is the weak spot. In clean-air lap times, new softs are barely quicker than hards, so the model sees little
-reason to avoid them. Teams have reasons the model can't see: by Sunday most of their softs are used sets from qualifying,
-drivers manage their pace to make a set last, and softs grain, overheat and fall off a cliff.
+reason to avoid them. Teams may have reasons the model can't see: some of their softs are used sets, drivers manage their pace to
+make a set last, and softs grain, overheat and fall off a cliff. The order of the stints makes no difference to the model, so each
+plan follows the order teams have used most.
 Whenever extra data nudged the plans toward what teams actually do, the lap-time model scored the result as slower.
 A model built on lap times alone can't settle that argument, so I scored the plans on finishing position too.</p>
 </div>
@@ -524,8 +527,8 @@ the advantage Bahrain does.</p>
   places {"too pessimistic" if rp["replay bias: team plan replayed minus real result (places)"] > 0 else "too optimistic"}. Compare plans with each other, not with the real results.</p></div>
 </div>
 <div class="read" style="margin-top:28px">
-<p>Three cautions. The other cars don't react to the replayed one, so undercuts and covering stops aren't in it. Stops under a
-safety car are assumed to cost half the usual time. And the replay judges plans with the same wear model they came from: the best
+<p>Four cautions. The other cars don't react to the replayed one, so undercuts and covering stops aren't in it. Stops under a
+safety car are assumed to cost half the usual time. Every stint is replayed on new tyres, though teams sometimes start on used ones. And the replay judges plans with the same wear model they came from: the best
 plan in hindsight finishes {rp_ci["best plan in hindsight vs team's plan (the replay's home advantage)"]["estimate"]:.2f} places ahead of the teams here,
 which is how much any plan of this kind is flattered. So read the model as level with the teams, and the safety-car rule as promising,
 not proven.</p>

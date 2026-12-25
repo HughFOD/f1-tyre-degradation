@@ -89,6 +89,43 @@ def test_plans_obey_the_rules():
     assert best["stops"] in (1, 2)
 
 
+def test_stint_order_is_free_to_the_model_and_set_on_purpose():
+    import itertools
+    p = {"fuel": -0.06, **{f"offset_{k}": v[1] for k, v in WEAR.items()},
+         **{f"wear_{k}": v[0] for k, v in WEAR.items()}, **{f"curve_{k}": 0.0 for k in WEAR}}
+    for n in (2, 3):
+        for comps in itertools.product(strategy.COMPOUNDS, repeat=n):
+            if len(set(comps)) < 2:
+                continue
+            lens = (10, 25, 15)[:n]
+            got_c, got_l = strategy.arrange(comps, lens)
+            assert sorted(zip(got_c, got_l)) == sorted(zip(comps, lens))          # the same stints ...
+            assert strategy.plan_time(p, got_c, got_l, 22) == pytest.approx(strategy.plan_time(p, comps, lens, 22))
+            for order in itertools.permutations(zip(comps, lens)):                 # ... whatever order they came in
+                assert strategy.arrange(*zip(*order)) == (got_c, got_l)
+    best = strategy.best_plan(p, 50, pit_loss=22, max_stint={k: 50 for k in WEAR})
+    assert strategy.arrange(best["compounds"], best["laps"]) == (best["compounds"], best["laps"])
+    assert best["first_stop"] == best["laps"][0]
+    S, M, H = "SOFT", "MEDIUM", "HARD"
+    assert strategy.arrange((S, S, M), (10, 12, 28)) == ((S, M, S), (10, 28, 12))
+    assert strategy.arrange((M, M, H), (15, 10, 25)) == ((M, H, M), (10, 25, 15))
+    assert strategy.arrange((S, M, H), (10, 15, 25)) == ((M, H, S), (15, 25, 10))
+
+
+def test_planners_use_the_usual_order_and_lose_no_time():
+    # mediums far quicker than the rest and wearing fast: the best plan is two mediums and a short hard
+    p = {"fuel": -0.06, "offset_SOFT": 3.0, "wear_SOFT": 0.5, "offset_MEDIUM": -1.0, "wear_MEDIUM": 0.12,
+         "offset_HARD": 0.0, "wear_HARD": 0.10, **{f"curve_{k}": 0.0 for k in WEAR}}
+    caps = {k: 50 for k in WEAR}
+    best = strategy.best_plan(p, 50, pit_loss=15, max_stint=caps)
+    assert best["compounds"] == ("MEDIUM", "HARD", "MEDIUM")
+    C, L, stops, stop_laps = strategy.plan_matrix(50, caps)
+    t = strategy.plan_times(p, 50, C, L, stops, stop_laps, 15)
+    ok = strategy.usual_order(C, L)
+    assert ok.any() and not ok.all()
+    assert t[ok].min() == pytest.approx(t.min()) == pytest.approx(best["time"])
+
+
 def test_tyre_cost_never_falls_with_age():
     p = {"offset_SOFT": 0.0, "wear_SOFT": 0.05, "curve_SOFT": -0.5}    # a curve that bends down
     costs = [strategy.tyre_cost(p, "SOFT", L) for L in range(1, 60)]

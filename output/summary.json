@@ -30,7 +30,7 @@
       "MEDIUM": 0.8093645484949833,
       "SOFT": 0.7452471482889734
     },
-    "average width, s per 20 laps": 2.6190601353557703,
+    "average width, s per 20 laps": 2.6190601353557996,
     "below the range / above it": [
       0.14571092831962398,
       0.07931844888366628
@@ -117,8 +117,8 @@
   "noise_floor_holdout": {
     "matched pairs": 2262,
     "teammate pairs": 175,
-    "unpredictable part, s per 20 laps (all pairs)": 0.6169102168446001,
-    "unpredictable part, s per 20 laps (teammates)": 0.6204889126152273
+    "unpredictable part, s per 20 laps (all pairs)": 0.6169102168445996,
+    "unpredictable part, s per 20 laps (teammates)": 0.6204889126152288
   },
   "practice_value_holdout": {
     "MAE track history / shifted by 2023's median miss / + practice": [
@@ -187,6 +187,8 @@
     "stops match winner": 0.35,
     "hindsight stops match winner": 0.5,
     "first stop, model minus winner, mean laps": 10.5,
+    "plan uses soft": 0.4,
+    "winner used soft": 0.35,
     "plan starts on soft": 0.4,
     "winner started on soft": 0.15,
     "races with SC/VSC": 13,
@@ -201,6 +203,8 @@
     "stops match winner": 0.6,
     "hindsight stops match winner": 0.65,
     "first stop, model minus winner, mean laps": 6.8,
+    "plan uses soft": 0.71,
+    "winner used soft": 0.3,
     "plan starts on soft": 0.71,
     "winner started on soft": 0.16,
     "races with SC/VSC": 47,
@@ -245,10 +249,10 @@
         "races": 17
       },
       "best plan in hindsight vs team's plan (the replay's home advantage)": {
-        "estimate": 0.248,
+        "estimate": 0.242,
         "95% interval": [
-          -0.574,
-          1.055
+          -0.578,
+          1.048
         ],
         "races": 17
       },
@@ -270,41 +274,41 @@
     "average finish, what these drivers really achieved": 5.23,
     "replay bias: team plan replayed minus real result (places)": 0.36,
     "average finish, team's real plan": 5.58,
-    "average finish, model plan": 5.54,
-    "average finish, model plan + safety-car rule": 5.34,
+    "average finish, model plan": 5.59,
+    "average finish, model plan + safety-car rule": 5.32,
     "average finish, best plan in hindsight": 4.93,
     "model + SC rule beats team plan": 0.28,
-    "model + SC rule loses to team plan": 0.22,
+    "model + SC rule loses to team plan": 0.23,
     "places gained, 95% intervals resampling whole races": {
       "model + SC rule vs team's plan (same replay)": {
-        "estimate": 0.248,
+        "estimate": 0.267,
         "95% interval": [
-          -0.043,
-          0.543
+          -0.025,
+          0.566
         ],
         "races": 56
       },
       "model plan vs team's plan (same replay)": {
-        "estimate": 0.041,
+        "estimate": -0.002,
         "95% interval": [
-          -0.291,
-          0.375
+          -0.325,
+          0.313
         ],
         "races": 56
       },
       "SC rule on top of the model plan": {
-        "estimate": 0.206,
+        "estimate": 0.269,
         "95% interval": [
-          -0.012,
-          0.467
+          0.085,
+          0.512
         ],
         "races": 56
       },
       "best plan in hindsight vs team's plan (the replay's home advantage)": {
-        "estimate": 0.658,
+        "estimate": 0.656,
         "95% interval": [
-          0.32,
-          0.99
+          0.317,
+          0.989
         ],
         "races": 56
       },

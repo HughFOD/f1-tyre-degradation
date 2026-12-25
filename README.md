@@ -5,8 +5,8 @@
 Forecasting how much time each F1 stint will lose to tyre wear, before the race, from earlier races and that weekend's practice; then testing the pit plans those forecasts lead to. Every setting was chosen on seasons up to 2023 and scored on 2024-2026.
 
 - **Forecasts miss by 0.95 s per 20-lap stint** on 1,702 stints from 2024-26, against 1.48 s if tyre wear is ignored. Most of what's left is noise no forecast can remove.
-- **Pit plans pick the same number of stops as the best plan in hindsight in 83% of dry races**, but lean far too hard on the soft tyre.
-- **Replaying real races with overtaking, the model's plans finish level with the teams' own** (average 5.54 vs 5.58 for top-10 finishers). A safety-car rule adds about 0.2 places, which is promising but not yet distinguishable from zero.
+- **Pit plans pick the same number of stops as the best plan in hindsight in 83% of dry races**, but use the soft tyre far more often than winners do (71% of plans against 30%).
+- **Replaying real races with overtaking, the model's plans finish level with the teams' own** (average 5.59 vs 5.58 for top-10 finishers). A safety-car rule adds about 0.3 places to the model's plans, which is promising but doesn't clearly beat the teams yet.
 - **Live forecasts:** each race is now forecast before it starts and scored after, timestamped on GitHub. The first was the [2026 Abu Dhabi GP](forecasts/2026/23-abu-dhabi-grand-prix.json): 26 of 30 clean stints finished inside their 80% ranges, but the plan's second tyre (hard) was wrong; the top 10 all used mediums.
 
 Contents: [the data](#the-data) · [the idea](#the-idea) · [how it is tested](#how-it-is-tested) · [findings](#findings-2024-to-2026) · [what I tried](#what-i-tried-to-improve-it) · [live forecasts](#live-forecasts) · [run it](#run-it)
@@ -55,7 +55,7 @@ Everything is **walk-forward**: each race is forecast from races that happened b
 
 **Test 1, wear:** for each stint of 8+ clean laps, how much lap time did it actually gain or lose from start to finish, and how close was the forecast? The error is scaled to a 20-lap stint so it reads in seconds.
 
-**Test 2, strategy:** for each dry race, take the fastest one- or two-stop plan under the pre-race forecast (using that track's typical pit-lane time loss, measured from earlier races). Then score it using the wear the race actually showed, against the best plan in hindsight.
+**Test 2, strategy:** for each dry race, take the fastest one- or two-stop plan under the pre-race forecast (using that track's typical pit-lane time loss, measured from earlier races). Then score it using the wear the race actually showed, against the best plan in hindsight. A plan's time is the sum of its stints, so the order they're run in makes no difference to the model. Each plan is therefore put in the exact order top-10 finishers used most for those compounds in 2018-2023: softer tyre first, except that a race on all three goes medium, hard, soft. Two stints on the same compound go shorter first, which is only a convention.
 
 ## Findings (2024 to 2026)
 
@@ -100,10 +100,12 @@ The first version built ranges from 2023 onwards only and held 74%. Forecasting 
 | ... as the race winner | 60% |
 | Best plan in hindsight uses the same number of stops as the winner | 65% |
 | Time the pre-race plan loses vs the best plan in hindsight (median) | 8.2 s |
+| Pre-race plans that use softs / winners that used softs | 71% / 30% |
 | Pre-race plans that start on softs / winners that started on softs | 71% / 16% |
 
 - **Number of stops: nearly as good as it gets with this approach.** The pre-race plan agrees with the winner about as often as the hindsight-best plan does (60% vs 65%). The remaining disagreement comes from things lap times don't show: track position, undercuts, safety cars.
-- **Tyre choice is the weak spot.** The model starts most races on softs; winners almost never do. In race trim, new softs, mediums and hards come out within about a tenth of a second of each other in this data, not even in the expected order. So the model rarely sees a reason to avoid the soft's faster wear. Teams have reasons the model can't see: by Sunday most of their softs are used sets from qualifying (the model assumes a new set for every stint), drivers manage their pace to make a set last, and softs grain, overheat and fall off a cliff.
+- **Tyre choice is the weak spot.** The model uses softs in 71% of races; winners used them in 30%. In race trim, new softs, mediums and hards come out within about a tenth of a second of each other in this data, not even in the expected order, so the model rarely sees a reason to avoid softs. Teams may have reasons it can't see: some of their softs are used sets (in 2023's dry races, 48% of soft stints began on one; the model assumes a new set for every stint), drivers manage their pace to make a set last, and softs grain, overheat and fall off a cliff.
+- **Where the softs go is a convention, not a finding.** The model can't tell which stint should come first (see Test 2), so every plan that uses softs with one other compound starts on them. That's why its two soft percentages are the same. Winners who used softs started on them about half the time (10 of 19).
 - **Safety cars.** 47 of the 63 dry races had a safety car or VSC. In those, the winner stopped twice or more 51% of the time, against 31% without one. A stop under a safety car costs about half as much, but building expected safety cars into the planning didn't change its choices (see below): the gain comes from reacting when one happens. (In 2023 the difference didn't appear, so treat it as suggestive.)
 
 ![First stop: model vs winner](docs/img/first_stop.png)
@@ -120,13 +122,13 @@ The test above scores plans on clean-air race time, the same lap-time model that
 |---|---:|
 | What these drivers really achieved | 5.23 |
 | Team's real plan, replayed | 5.58 |
-| Model's pre-race plan | 5.54 |
-| **Model's plan + safety-car rule** | **5.34** |
+| Model's pre-race plan | 5.59 |
+| **Model's plan + safety-car rule** | **5.32** |
 | Best plan in hindsight (not a forecast) | 4.93 |
 
-- **On position, the model's plans are level with the teams'**: 0.04 places better (95% interval −0.29 to +0.38). The soft-tyre problem costs time on paper, but not clearly places.
-- **The safety-car rule is promising, not proven.** If a safety car or VSC is already out and a stop is due within 6 laps, stop now: the stop costs about half as much. The rule only reacts to a safety car that was out on the previous lap, so a pit wall could really make the call. The window was chosen on 2021-23 (no rule: 5.50; 3 laps: 5.39; 6: 5.36; 10: 5.38; 15: 5.43; 20: 5.78). On 2024-26 it gains 0.21 places over the plain model plan (−0.01 to +0.47) and 0.25 over the teams' plans (−0.04 to +0.54). It changed the outcome in only 11 of 56 races, and most of the gain is in 2025-26 (2024: 5.08 → 5.01, 2025: 5.77 → 5.62, 2026: 5.84 → 5.37).
-- **The replay flatters the model.** It judges every plan with the same wear model the plans came from, so the best plan in hindsight finishes 0.66 places (0.32 to 0.99) ahead of the teams here. That's the size of the home advantage. The other cars don't react, so undercuts and covering stops aren't in it, and a stop under a safety car is assumed to cost half the usual time.
+- **On position, the model's plans are level with the teams'**: no difference on average (0.00 places, 95% interval −0.33 to +0.31). The soft-tyre problem costs time on paper, but not clearly places.
+- **The safety-car rule is promising, not proven.** If a safety car or VSC is already out and a stop is due within 6 laps, stop now: the stop costs about half as much. The rule only reacts to a safety car that was out on the previous lap, so a pit wall could really make the call. The window was chosen on 2021-23 (no rule: 5.49; 3 laps: 5.37; 6: 5.34; 10: 5.36; 15: 5.42; 20: 5.80). On 2024-26 it gains 0.27 places over the plain model plan (+0.09 to +0.51) and 0.27 over the teams' plans (−0.03 to +0.57). Don't lean on the first interval just clearing zero: before stint order was set on purpose, it was 0.21 (−0.01 to +0.47), and re-ordering seven of the model's pit plans was enough to move it. It changed the outcome in only 11 of 56 races, and most of the gain is in 2025-26 (2024: 5.07 → 5.00, 2025: 5.83 → 5.51, 2026: 5.93 → 5.46).
+- **The replay flatters the model.** It judges every plan with the same wear model the plans came from, so the best plan in hindsight finishes 0.66 places (0.32 to 0.99) ahead of the teams here. That's the size of the home advantage. The other cars don't react, so undercuts and covering stops aren't in it, and a stop under a safety car is assumed to cost half the usual time. Every stint is also replayed as if it began on new tyres, the teams' real ones included. On 2021-23, giving the teams' stints their real tyre ages moves their replayed average from 5.35 to 5.52, The model's plans would need real tyre ages too before the two could be compared that way.
 
 ### Wet races
 
@@ -145,17 +147,18 @@ All reproducible with `python experiments.py` (results in `output/experiments.js
 | **Track temperature**: hotter race, more wear? | No. At the same track, hotter races showed no more wear (correlation −0.02 to −0.27 by compound, 2019-2023, the wrong direction). |
 | **Team or driver wear**: some cars are easier on tyres | Helped a little on 2023 (0.77 → 0.74 s), almost nothing on 2024-26 (0.983 → 0.975 s). Car-to-car differences within a race are mostly the same noise as teammate-to-teammate. |
 | **Watch the race**: re-fit wear on the first 40% of the race | Worse (0.77 → 0.93 s on 2023). Early laps on heavy fuel, a green track and managed pace mislead about later stints. |
-| **Plan for the race as it might go**: average over simulated races, with wear varied as much as it has year to year and safety cars as often as they've happened at each track | Looked better on 2023 in the first version, then **failed on 2024-26** (10.6 vs 10.2 s median, 14.6 vs 14.8 s mean). With 2018's tyre labels fixed it barely helps even on 2023 (4.46 → 4.36 s with safety cars only; worse with wear spread). Not adopted. |
+| **Plan for the race as it might go**: average over simulated races, with wear varied as much as it has year to year and safety cars as often as they've happened at each track | Looked better on 2023 in the first version, then **failed on 2024-26** (12.0 vs 13.5 s median, 14.5 vs 15.4 s mean). With 2018's tyre labels fixed it barely helps even on 2023 (4.46 → 4.36 s with safety cars only; worse with wear spread). Not adopted. |
 | **Practice in the pit plans** | Shifting all compounds: no change. Using each compound's own practice running: plans pit when winners do (first stop within 0.5-2 laps of the winner's), but the lap-time model scores them much slower (mean 16-18 s). Not adopted. |
 | **Only plan stints as long as teams have run them at that track** | A trade-off. Plans get closer to the winners' (same number of stops 35% → 55%, first stop 10.5 → 3.5 laps from the winner's) but score 3.8 → 6.8 s slower on lap time. |
 | **Similar tracks for new circuits** | Not built: only 67 holdout stints (4%) are on tracks with no history, and 7 in 2023 to tune on, too few to do it honestly. |
-| **Practice to fix the soft tyre** | No. Even with 2,121 soft long runs, plans still start on softs (75-80% on 2023 when each compound uses its own practice). |
+| **Practice to fix the soft tyre** | No. Even with 2,121 soft long runs, plans still use softs (75-80% on 2023 when each compound uses its own practice). |
 | **Fix 2018's tyre names** (found while building the tyre-life model) | Done. In 2018 "SOFT" was a specific compound, often the hardest of a weekend, and the actual softest tyre went unused. Each 2018 weekend is now relabelled hardest to softest. |
-| **Score plans on finishing position** (race replay with overtaking, above) | Built. The model's plans finish level with the teams' (5.54 vs 5.58). |
-| **Safety-car rule**: stop now if an SC/VSC is out and a stop is due within N laps | **Kept, unproven.** N = 6 chosen on 2021-23 (5.50 → 5.36). On 2024-26, 5.54 → 5.34: +0.21 places (95% interval −0.01 to +0.47). An earlier version that reacted to a safety car before the pit wall could know about it, chosen on 2023 alone, looked better (+0.32); that was partly hindsight. |
-| **Tyre-life limits**: cap each stint at the lap by which most earlier stints on that compound at that track had been pitted (a survival model of 9,210 stints, where stints ended by the flag or a safety car count as "could have gone longer") | No. On 2021-23, capping at the 75th percentile looked better (5.50 → 5.39, nearly all from 2022), but on 2024-26 it was no help: 5.54 → 5.56 (−0.02 places, 95% interval −0.15 to +0.15). |
+| **Score plans on finishing position** (race replay with overtaking, above) | Built. The model's plans finish level with the teams' (5.59 vs 5.58). |
+| **Safety-car rule**: stop now if an SC/VSC is out and a stop is due within N laps | **Kept, unproven.** N = 6 chosen on 2021-23 (5.49 → 5.34). On 2024-26, 5.59 → 5.32: +0.27 places (95% interval +0.09 to +0.51), but not clearly better than the teams' plans. An earlier version that reacted to a safety car before the pit wall could know about it, chosen on 2023 alone, looked better (+0.32); that was partly hindsight. |
+| **Tyre-life limits**: cap each stint at the lap by which most earlier stints on that compound at that track had been pitted (a survival model of 9,210 stints, where stints ended by the flag or a safety car count as "could have gone longer") | No. On 2021-23, capping at the 75th percentile looked better (5.49 → 5.38, nearly all from 2022), but on 2024-26 it was no help: 5.59 → 5.61 (−0.02 places, 95% interval −0.17 to +0.14). |
 | **Ranges from more history** (2021-22 too) | Kept, with a caveat: 74% → 77% of stints inside the 80% range, chosen having seen the holdout (see above). |
 | **Close up behind a safety car in the replay** (as the real field does) | No. It made 2023's replay more optimistic about every plan (bias −0.11 → −0.28 places) rather than more accurate. |
+| **Each driver's real tyre sets**: rebuild them from practice, qualifying and sprint laps, so plans start on the sets a driver really has | Stopped before building plans. Rebuilt sets had to explain at least 85% of used soft stints in both 2021 and 2022, a rule fixed beforehand. They explained 88% and 75% (chance: 72% and 62%), and guessing "3 laps old" for every used soft was at least as accurate. |
 | **Pirelli's track ratings** (abrasion, tyre stress, traction) | Not built: Pirelli publishes them as one picture per race, and the only machine-readable copy covers 2025-26, too short to test honestly. |
 | **Wet races** | Not built: too few (see Wet races). |
 
@@ -163,10 +166,10 @@ The pattern in the last rows is the heart of the project. Whenever data pulls th
 
 ## What would make it better
 
-From reviews of this project by a race strategist's and a statistician's eye:
+From reviews of this project through a race strategist's and a statistician's eyes:
 
-1. **Know which tyre sets each driver has left.** Teams get a fixed allocation for the weekend, and by Sunday most softs are used sets from qualifying. Rebuilding each driver's sets from practice, qualifying and sprint laps, and starting each stint at that set's age, would likely shrink the soft-tyre problem without any tuning.
-2. **Keep the compounds in order.** In some races the fit makes the medium wear faster than the soft, which is physically backwards (Abu Dhabi 2026 was one). Constraining soft ≥ medium ≥ hard for wear, anchored on practice's new-tyre pace, would fix the plans that follow from it.
+1. **Know which tyre sets each driver has left.** Tried, and stopped: they can't be rebuilt reliably from lap data (see the table above). It would need the remaining sets themselves, which aren't in this data.
+2. **Keep the compounds in order?** In most races where the two can be compared, the fit has the medium wearing faster than the soft, which is physically backwards: over 20 laps in 34 of the 48 races with 100+ clean laps on both (Abu Dhabi 2026 was one). Forcing soft ≥ medium ≥ hard would overrule the fit in most of those races, so it needs an explanation first (softs may be driven more gently, for example), not just a constraint.
 3. **Calibrate the replay before claiming wins.** Make replayed team plans match real results on average, model stops under a safety car and a VSC separately per track, and let the cars around the replayed one react (undercuts, covering stops).
 4. **Tune on several seasons at once.** Choose every setting on 2021-23 together (rolling forward one season at a time), not 2023 alone, so choices rest on more than a handful of races.
 5. **Ranges that widen for short stints and new tracks**, where they currently hold only 70% and 48% of the time.
@@ -175,7 +178,7 @@ From reviews of this project by a race strategist's and a statistician's eye:
 
 `live.py` makes a forecast for each race weekend once its last practice session (FP3, or the sprint on sprint weekends) is in and before the race: each compound's expected wear with its 80% range, and the pit plan. It writes it to `forecasts/<year>/<round>-<race>.json` (for example `forecasts/2026/23-abu-dhabi-grand-prix.json`) with the UTC time it was made and never overwrites it, so the git history shows it existed before the race. After the race, `python live.py score` adds how it did and what the top 10 actually ran, and the project page shows the latest one. `.github/workflows/live.yml` runs both every 3 hours from Friday to Monday.
 
-**How each forecast is scored, fixed in advance:** for every stint of 8+ clean laps, the miss is the actual trend minus the forecast, scaled to 20 laps. Reported per compound: the number of stints, the median miss and the median absolute miss, and the share inside the 80% range. Plus the top 10's actual stints, to compare with the pit plan. A compound with one or two clean stints says little.
+**How each forecast is scored, fixed in advance:** for every stint of 8+ clean laps, the miss is the actual trend minus the forecast, scaled to 20 laps. Reported per compound: the number of stints, the median miss and the median absolute miss, and the share inside the 80% range. Plus the top 10's actual stints, to compare with the pit plan. A compound with one or two clean stints says little. One difference from the tests above: live pit plans include that weekend's practice shift, while the tested pit plans use track history only.
 
 **The first one, Abu Dhabi 2026** (made Saturday 5 December, 17:31 UTC, 19.5 hours before the start): 16 of 18 soft stints and 10 of 11 medium stints finished inside their ranges, with a typical miss of 0.61 s and 0.53 s per 20 laps. The one clean hard stint missed. The plan was one stop, soft for 29 laps then hard. Four of the top 10 stopped once, two of them around laps 31-34, but all ten used mediums, not hards.
 
