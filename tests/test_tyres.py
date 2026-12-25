@@ -149,6 +149,22 @@ def test_weekend_shift_is_zero_without_practice():
     assert np.allclose(out["weekend"], w["track_history"])
 
 
+def test_plan_without_softs():
+    p = {"fuel": -0.06}
+    for k, (w, off) in WEAR.items():
+        p.update({f"wear_{k}": w, f"offset_{k}": off, f"curve_{k}": 0.0})
+    caps = {k: 50 for k in WEAR}
+    p["wear_SOFT"] = 0.02                                             # softs clearly best: the plan uses them
+    best = strategy.best_plan(p, 50, 22, caps)
+    alt = strategy.without_softs(p, 50, 22, caps, best)
+    assert "SOFT" in best["compounds"] and "SOFT" not in alt["compounds"]
+    assert sum(alt["laps"]) == 50 and len(set(alt["compounds"])) == 2
+    assert alt["slower_by"] > 0
+    assert np.isclose(alt["slower_by"], strategy.plan_time(p, alt["compounds"], alt["laps"], 22) - best["time"])
+    p["wear_SOFT"], p["offset_SOFT"] = 1.0, 5.0                       # softs hopeless: no alternative needed
+    assert strategy.without_softs(p, 50, 22, caps, strategy.best_plan(p, 50, 22, caps)) is None
+
+
 def test_ranges_use_only_earlier_seasons():
     rng = np.random.default_rng(1)
     n = 200

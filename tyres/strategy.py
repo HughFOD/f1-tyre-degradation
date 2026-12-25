@@ -24,11 +24,11 @@ def tyre_cost(p: dict, compound: str, laps: int, start_age: int = 1) -> float:
     return float(laps * p[f"offset_{compound}"] + loss.sum())
 
 
-def plans(total_laps: int, max_stint: dict, min_stint: int = 5, max_stops: int = 2):
+def plans(total_laps: int, max_stint: dict, min_stint: int = 5, max_stops: int = 2, compounds=COMPOUNDS):
     """Every (compounds, stint lengths) plan with 1..max_stops stops using >= 2 compounds,
     each stint within [min_stint, max_stint[compound]]."""
     for stops in range(1, max_stops + 1):
-        for comps in itertools.product(COMPOUNDS, repeat=stops + 1):
+        for comps in itertools.product(compounds, repeat=stops + 1):
             if len(set(comps)) < 2:
                 continue
             if stops == 1:
@@ -74,10 +74,10 @@ def arrange(comps, lens) -> tuple:
     return order, tuple(left[c].pop(0) for c in order)
 
 
-def best_plan(p: dict, total_laps: int, pit_loss: float, max_stint: dict) -> dict:
+def best_plan(p: dict, total_laps: int, pit_loss: float, max_stint: dict, compounds=COMPOUNDS) -> dict:
     best = None
     table = cost_table(p, total_laps)
-    for comps, lens in plans(total_laps, max_stint):
+    for comps, lens in plans(total_laps, max_stint, compounds=compounds):
         t = plan_time(p, comps, lens, pit_loss, table)
         if best is None or t < best["time"]:
             best = {"compounds": comps, "laps": lens, "time": t}
@@ -85,6 +85,22 @@ def best_plan(p: dict, total_laps: int, pit_loss: float, max_stint: dict) -> dic
     best["stops"] = len(best["compounds"]) - 1
     best["first_stop"] = best["laps"][0]
     return best
+
+
+def without_softs(p: dict, total_laps: int, pit_loss: float, max_stint: dict, best: dict) -> dict | None:
+    """The fastest plan that avoids softs, with how much slower the forecast says it is ("slower_by",
+    seconds over the race). None if `best` has no softs already. The choice is usually close, and the
+    race data probably flatters softs (see the README), so both plans are shown."""
+    if "SOFT" not in best["compounds"]:
+        return None
+    alt = best_plan(p, total_laps, pit_loss, max_stint, compounds=("MEDIUM", "HARD"))
+    alt["slower_by"] = alt["time"] - best["time"]
+    return alt
+
+
+def plan_text(plan: dict | None) -> str:
+    """'S14 > M20 > S24'; empty if there is no plan."""
+    return "" if plan is None else " > ".join(f"{c[0]}{n}" for c, n in zip(plan["compounds"], plan["laps"]))
 
 
 # ---------- what the data says about each track ----------
@@ -178,6 +194,7 @@ def evaluate(d: pd.DataFrame, c: pd.DataFrame, years, ridge: float, k: float,
         else:
             ms = max_stint or {k_: total for k_ in COMPOUNDS}
         f_plan = best_plan(fc, total, pit_f, ms)
+        n_plan = without_softs(fc, total, pit_f, ms, f_plan)
         h_plan = best_plan(hind, total, pit_h, {k_: total for k_ in COMPOUNDS})   # benchmark never capped
         tab = cost_table(hind, total)
         h_time = h_plan["time"]
@@ -205,6 +222,8 @@ def evaluate(d: pd.DataFrame, c: pd.DataFrame, years, ridge: float, k: float,
                          top10_typical_stops=int(pd.Series(team_stops).mode().iloc[0]),
                          plan_first_stop=f_plan["first_stop"], hindsight_first_stop=h_plan["first_stop"],
                          winner_first_stop=int(win["laps"].iloc[0]),
+                         plan_without_softs=plan_text(n_plan),
+                         softs_faster_by=n_plan["slower_by"] if n_plan else np.nan,   # s over the race, by the forecast
                          plan_cost=f_cost, top10_median_cost=float(np.median(team_costs)),
                          top10_best_cost=float(np.min(team_costs))))
     return pd.DataFrame(rows)

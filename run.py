@@ -101,6 +101,8 @@ def main():
             "first stop, model minus winner, mean laps": round(float((e["plan_first_stop"] - e["winner_first_stop"]).mean()), 1),
             "plan uses soft": round(float(e["plan"].str.contains("S").mean()), 2),
             "winner used soft": round(float(e["winner_plan"].str.contains("S").mean()), 2),
+            "when the plan uses softs, faster than the best plan without them by, median s": round(float(e["softs_faster_by"].median()), 1),
+            "... and by under 5 s in": round(float((e["softs_faster_by"].dropna() < 5).mean()), 2),
             "plan starts on soft": round(float(e["plan"].str.startswith("S").mean()), 2),
             "winner started on soft": round(float(e["winner_plan"].str.startswith("S").mean()), 2),
             "races with SC/VSC": int(sc.sum()),

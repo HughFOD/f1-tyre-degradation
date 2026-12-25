@@ -35,6 +35,7 @@ def explorer_data() -> list:
     """The latest dry race at each track in the test seasons: forecast and actual wear, Pirelli's
     compounds, and the three pit plans."""
     e = pd.read_csv(OUT / "strategy_holdout.csv")
+    has_alt = e["plan_without_softs"].notna()
     alloc = pd.read_csv(ROOT / "data" / "compounds.csv")
     e["track"] = [_track_label(r, y) for r, y in zip(e["race"], e["year"])]
     e = e.sort_values(["year", "race_id"]).groupby("track").tail(1)
@@ -50,6 +51,8 @@ def explorer_data() -> list:
             "pirelli": ({"SOFT": a.iloc[0]["soft"], "MEDIUM": a.iloc[0]["medium"], "HARD": a.iloc[0]["hard"]}
                         if len(a) else None),
             "plans": {"model": r["plan"], "hindsight": r["hindsight_plan"], "winner": r["winner_plan"]},
+            "no_softs": ({"plan": r["plan_without_softs"], "slower_by": round(float(r["softs_faster_by"]), 1)}
+                         if has_alt[r.name] else None),
             "plan_cost": round(float(r["plan_cost"]), 1),
         })
     return out
@@ -213,10 +216,12 @@ function side(t){
     <div class="plans"></div>
     <p class="note">Scored on how the tyres actually wore that day, the model's plan was ${t.plan_cost.toFixed(1)} s slower than the best plan in hindsight.</p>`;
   const box=s.querySelector('.plans');
-  for(const [k,label] of [['model','Model, before the race'],['hindsight','Best plan in hindsight'],['winner','What the winner did']]){
+  const rows=[['Model, before the race',t.plans.model],['Best plan in hindsight',t.plans.hindsight],['What the winner did',t.plans.winner]];
+  if(t.no_softs) rows.splice(1,0,[`Without softs, ${t.no_softs.slower_by.toFixed(1)} s slower by the forecast`,t.no_softs.plan]);
+  for(const [label,plan] of rows){
     const d=document.createElement('div'); d.className='plan';
-    d.innerHTML=`<div class="who"><span>${label}</span><span>${words(t.plans[k])}</span></div>`;
-    d.appendChild(bar(t.plans[k], t.laps)); box.appendChild(d);
+    d.innerHTML=`<div class="who"><span>${label}</span><span>${words(plan)}</span></div>`;
+    d.appendChild(bar(plan, t.laps)); box.appendChild(d);
   }
 }
 function pick(i){
@@ -312,6 +317,10 @@ def latest_section() -> str:
                  f'<td>{rng}</td></tr>')
     link = f'<a href="{REPO}/blob/main/{f["file"]}">the forecast file</a>'
     plan_words = " then ".join(f"{NAME_LETTER[c]} for {n} laps" for c, n in plan)
+    alt = [(x.split()[0][0], int(x.split()[1])) for x in f["plan"].get("best plan without softs", [])]
+    alt_html = "" if not alt else (
+        f'<p class="note" style="margin-top:14px">Best plan without softs, {f["plan"]["slower without softs by (s)"]:.1f} s slower over the race: '
+        f'{" then ".join(f"{NAME_LETTER[c]} for {n} laps" for c, n in alt)}.</p>{_plan_bar(alt, total)}')
     head = f"""
 <section id="latest">
 <div class="read">
@@ -325,6 +334,7 @@ long runs from that weekend's practice.</p>
 <h3>The forecast</h3>
 <p class="note">Pit plan: {plan_words}. If a safety car is out near the stop, stop then.</p>
 {_plan_bar(plan, total)}
+{alt_html}
 <table class="small"><tr><th scope="col">Tyre</th><th scope="col">Time lost after 20 laps</th><th scope="col">Could differ by (80% range)</th></tr>{wear}</table>
 </div>"""
     after = f.get("after the race")
@@ -499,8 +509,11 @@ the tyres really wore that day.</p>
   <div class="fact"><div class="big">{100 * sg['plan uses soft']:.0f}%</div><p>of plans use softs. Only {100 * sg['winner used soft']:.0f}% of winners did.</p></div>
 </div>
 <div class="read" style="margin-top:28px">
-<p>The soft tyre is the weak spot. In clean-air lap times, new softs are barely quicker than hards, so the model sees little
-reason to avoid them. Teams may have reasons the model can't see: some of their softs are used sets, drivers manage their pace to
+<p>The soft tyre is the weak spot, and the choice is usually close: where a plan uses softs, it beats the best plan without them by
+a median of {sg['when the plan uses softs, faster than the best plan without them by, median s']:.1f} s over the whole race. The track pages above show both.</p>
+<p>Softs probably look better in race data than they are. In practice they lose more time per lap than mediums, but in races the two wear
+about the same, most likely because drivers nurse them over short stints. The model takes that at face value and plans longer soft
+stints than teams run. Teams may have other reasons it can't see: some of their softs are used sets, drivers manage their pace to
 make a set last, and softs grain, overheat and fall off a cliff. The order of the stints makes no difference to the model, so each
 plan follows the order teams have used most.
 Whenever extra data nudged the plans toward what teams actually do, the lap-time model scored the result as slower.

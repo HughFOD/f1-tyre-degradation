@@ -75,6 +75,7 @@ def make_forecast(year: int, ev: Path, race: str, c: pd.DataFrame, d: pd.DataFra
     pit = pl.loc[pl["track"] == trk, "pit_loss"].median()
     pit = float(pit if pd.notna(pit) else pl["pit_loss"].median())
     plan = strategy.best_plan(fc, total, pit, {x: total for x in data.DRY})
+    no_softs = strategy.without_softs(fc, total, pit, {x: total for x in data.DRY}, plan)
     ranges = json.loads(RANGES.read_text()) if RANGES.exists() else {}
     new_track = not (past["track"] == trk).any()
     wider = float(forecast.range_scale(1, forecast.RANGE_LAPS, new_track))      # these ranges are for a 20-lap stint
@@ -94,6 +95,8 @@ def make_forecast(year: int, ev: Path, race: str, c: pd.DataFrame, d: pd.DataFra
         "range rule": {"for a stint of (laps)": forecast.RANGE_LAPS, "shorter stints: times (20 / laps) to the power": forecast.RANGE_POWER,
                        "no history at this track": new_track},
         "plan": {"stints": [f"{x} {n} laps" for x, n in zip(plan["compounds"], plan["laps"])],
+                 **({"best plan without softs": [f"{x} {n} laps" for x, n in zip(no_softs["compounds"], no_softs["laps"])],
+                     "slower without softs by (s)": round(no_softs["slower_by"], 1)} if no_softs else {}),
                  "pit loss used (s)": round(pit, 1),
                  "safety car rule": f"if a safety car or VSC comes out within {SC_WINDOW} laps of a planned stop, stop then"},
         "params": {k: float(v) for k, v in fc.items() if isinstance(v, (int, float, np.floating))},
