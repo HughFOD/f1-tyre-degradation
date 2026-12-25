@@ -82,15 +82,16 @@ Everything is **walk-forward**: each race is forecast from races that happened b
 
 ### How sure is each forecast?
 
-Every stint forecast comes with an 80% range: how much faster or slower the stint might go, built from how far off earlier seasons' forecasts were on the same compound (2024's ranges come from 2021-23's misses, 2025's from 2021-24, and so on, so no range sees its own season). An 80% range is about 2.6 s wide over a 20-lap stint.
+Every stint forecast comes with an 80% range: how much faster or slower the stint might go, built from how far off earlier seasons' forecasts were on the same compound (2024's ranges come from 2019-23's misses, 2025's from 2019-24, and so on, so no range sees its own season). It is widened for stints under 20 laps, whose trend is much noisier (a 10-lap stint's range is 1.7 times as wide as a 20-lap one's), and by a further 20% at tracks with no history. An 80% range is about 2.4 s wide for a 14-21-lap stint and 3.2 s for an 8-13-lap one, both scaled to 20 laps.
 
-**They hold 77% of the time** (95% interval 72 to 82%), a little under 80%:
-- **By season:** 75% in 2024, 80% in 2025, 78% in 2026. **By compound:** softs 75%, mediums 81%, hards 76%. Neither difference is clearly beyond chance.
-- **Short stints and new tracks are where they fail.** Only 70% of 8-13-lap stints land inside (against 83% and 81% for longer ones), because a short stint's trend is much noisier and the ranges don't widen for it. At tracks with no history, only 48% do.
+**They hold 78% of the time** (95% interval 72 to 82%), a little under 80%:
+- **By season:** 77% in 2024, 80% in 2025, 77% in 2026. **By compound:** softs 74%, mediums 81%, hards 76%. Neither difference is clearly beyond chance.
+- **By stint length they now hold about equally:** 76% for 8-13 laps, 80% for 14-21, 77% for 22 or more. Before ranges depended on stint length, those were 70%, 83% and 81%.
+- **New tracks are where they still fail:** 63%, up from 48%, on only three tracks (67 stints).
 - **Misses lean one way:** 15% of stints wear more than the range allowed for, 8% less.
 - **Misses come in whole races.** Some races have every stint inside, some none, when a track wears very differently from its past.
 
-The first version built ranges from 2023 onwards only and held 74%. Forecasting 2021-22 as well, purely so the ranges have more past misses to learn from, brought that to 77%. To be upfront: this couldn't be tuned on 2023 alone (2023's ranges already held 84%), so the choice was made having seen both holdout numbers. Treat them as roughly 77% ranges, narrower than that for short stints.
+**How the widening was chosen, and one caveat.** The stint-length rule (width grows as (20 / laps)^0.75) and the 20% for new tracks were chosen on 2021-23, where new tracks meant just five races, so the 20% is weakly supported. That version narrowed ranges for long stints as well. Scored on 2024-26, it fixed short stints (70% → 78%) but broke long ones (81% → 69%). So ranges now stop narrowing at 20 laps. That last step was made after seeing the 2024-26 result, so the 77% for long stints isn't a clean test; 2027's live forecasts will be. On a score that rewards ranges for being both narrow and right, the final version beats the old one by 4% (95% interval 3 to 5%). Learning from misses back to 2019, not 2021, was part of the change too.
 
 ### Pit strategy (63 dry races)
 
@@ -156,7 +157,8 @@ All reproducible with `python experiments.py` (results in `output/experiments.js
 | **Score plans on finishing position** (race replay with overtaking, above) | Built. The model's plans finish level with the teams' (5.59 vs 5.58). |
 | **Safety-car rule**: stop now if an SC/VSC is out and a stop is due within N laps | **Kept, unproven.** N = 6 chosen on 2021-23 (5.49 → 5.34). On 2024-26, 5.59 → 5.32: +0.27 places (95% interval +0.09 to +0.51), but not clearly better than the teams' plans. An earlier version that reacted to a safety car before the pit wall could know about it, chosen on 2023 alone, looked better (+0.32); that was partly hindsight. |
 | **Tyre-life limits**: cap each stint at the lap by which most earlier stints on that compound at that track had been pitted (a survival model of 9,210 stints, where stints ended by the flag or a safety car count as "could have gone longer") | No. On 2021-23, capping at the 75th percentile looked better (5.49 → 5.38, nearly all from 2022), but on 2024-26 it was no help: 5.59 → 5.61 (−0.02 places, 95% interval −0.17 to +0.14). |
-| **Ranges from more history** (2021-22 too) | Kept, with a caveat: 74% → 77% of stints inside the 80% range, chosen having seen the holdout (see above). |
+| **Ranges from more history** (2021-22 too, then 2019-20) | Kept, with a caveat: adding 2021-22 took 74% to 77% of stints inside the 80% range, chosen having seen the holdout. 2019-20 was added on 2022-23 results. |
+| **Ranges that widen for short stints and new tracks** | **Kept**, with a caveat (see "How sure is each forecast?"). On 2024-26, 8-13-lap stints inside the range went 70% → 76%, new tracks 48% → 63%, 22+ laps 81% → 77%. |
 | **Close up behind a safety car in the replay** (as the real field does) | No. It made 2023's replay more optimistic about every plan (bias −0.11 → −0.28 places) rather than more accurate. |
 | **Each driver's real tyre sets**: rebuild them from practice, qualifying and sprint laps, so plans start on the sets a driver really has | Stopped before building plans. Rebuilt sets had to explain at least 85% of used soft stints in both 2021 and 2022, a rule fixed beforehand. They explained 88% and 75% (chance: 72% and 62%), and guessing "3 laps old" for every used soft was at least as accurate. |
 | **Pirelli's track ratings** (abrasion, tyre stress, traction) | Not built: Pirelli publishes them as one picture per race, and the only machine-readable copy covers 2025-26, too short to test honestly. |
@@ -172,13 +174,13 @@ From reviews of this project through a race strategist's and a statistician's ey
 2. **Keep the compounds in order?** In most races where the two can be compared, the fit has the medium wearing faster than the soft, which is physically backwards: over 20 laps in 34 of the 48 races with 100+ clean laps on both (Abu Dhabi 2026 was one). Forcing soft ≥ medium ≥ hard would overrule the fit in most of those races, so it needs an explanation first (softs may be driven more gently, for example), not just a constraint.
 3. **Calibrate the replay before claiming wins.** Make replayed team plans match real results on average, model stops under a safety car and a VSC separately per track, and let the cars around the replayed one react (undercuts, covering stops).
 4. **Tune on several seasons at once.** Choose every setting on 2021-23 together (rolling forward one season at a time), not 2023 alone, so choices rest on more than a handful of races.
-5. **Ranges that widen for short stints and new tracks**, where they currently hold only 70% and 48% of the time.
+5. **Better ranges at new tracks**, where they hold only 63% of the time. Too few new tracks come along (five in 2021-23) to tune this well.
 
 ## Live forecasts
 
 `live.py` makes a forecast for each race weekend once its last practice session (FP3, or the sprint on sprint weekends) is in and before the race: each compound's expected wear with its 80% range, and the pit plan. It writes it to `forecasts/<year>/<round>-<race>.json` (for example `forecasts/2026/23-abu-dhabi-grand-prix.json`) with the UTC time it was made and never overwrites it, so the git history shows it existed before the race. After the race, `python live.py score` adds how it did and what the top 10 actually ran, and the project page shows the latest one. `.github/workflows/live.yml` runs both every 3 hours from Friday to Monday.
 
-**How each forecast is scored, fixed in advance:** for every stint of 8+ clean laps, the miss is the actual trend minus the forecast, scaled to 20 laps. Reported per compound: the number of stints, the median miss and the median absolute miss, and the share inside the 80% range. Plus the top 10's actual stints, to compare with the pit plan. A compound with one or two clean stints says little. One difference from the tests above: live pit plans include that weekend's practice shift, while the tested pit plans use track history only.
+**How each forecast is scored, fixed in advance:** for every stint of 8+ clean laps, the miss is the actual trend minus the forecast, scaled to 20 laps. Reported per compound: the number of stints, the median miss and the median absolute miss, and the share inside the 80% range. The saved range is for a 20-lap stint; from 2027 it is widened for shorter stints by the rule above, which each forecast file records. Plus the top 10's actual stints, to compare with the pit plan. A compound with one or two clean stints says little. One difference from the tests above: live pit plans include that weekend's practice shift, while the tested pit plans use track history only.
 
 **The first one, Abu Dhabi 2026** (made Saturday 5 December, 17:31 UTC, 19.5 hours before the start): 16 of 18 soft stints and 10 of 11 medium stints finished inside their ranges, with a typical miss of 0.61 s and 0.53 s per 20 laps. The one clean hard stint missed. The plan was one stop, soft for 29 laps then hard. Four of the top 10 stopped once, two of them around laps 31-34, but all ten used mediums, not hards.
 

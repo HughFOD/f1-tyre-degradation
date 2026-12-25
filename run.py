@@ -17,7 +17,7 @@ TRACK_K = 0.3      # how much a track's own history is trusted vs the typical ra
 WEEKEND = {"beta": 0.15, "k": 10}   # how much this weekend's practice/sprint long runs shift it
 VALIDATION, HOLDOUT = [2023], [2024, 2025, 2026]
 SC_WINDOW = 6                  # pit early if an SC/VSC is out within this many laps of a stop (chosen on 2021-23)
-RANGE_HISTORY = [2021, 2022]   # forecast too, only so later seasons' ranges have more misses to learn from
+RANGE_HISTORY = [2019, 2020, 2021, 2022]   # forecast too, only so later seasons' ranges have more misses to learn from
 
 
 def main():
@@ -43,7 +43,7 @@ def main():
     summary = {"settings": {"min gap to car ahead (s)": MIN_GAP, "ridge": RIDGE, "track history shrinkage": TRACK_K,
                             "weekend": WEEKEND, "safety-car window (laps)": SC_WINDOW,
                             "tuned on": VALIDATION, "tested on": HOLDOUT}}
-    # Forecast every season from 2021 on: 2021-22 are only used to build the ranges for later seasons.
+    # Forecast every season from 2019 on: 2019-22 are only used to build the ranges for later seasons.
     both = forecast.add_weekend(forecast.walk_forward(c, RANGE_HISTORY + VALIDATION + HOLDOUT, RIDGE, TRACK_K,
                                                       runs=runs), **WEEKEND)
     both = forecast.add_ranges(both)                  # each season's ranges from all earlier seasons' misses
@@ -51,7 +51,7 @@ def main():
     summary["ranges_holdout"] = forecast.range_coverage(hold)
     summary["ranges_holdout"]["inside, 95% interval resampling whole races"] = stats.race_bootstrap(
         hold, lambda f: float(((f["slope"] >= f["range_low"]) & (f["slope"] <= f["range_high"])).mean()))
-    miss = both["slope"] - both["weekend"]          # every season's misses, for live.py's ranges
+    miss = forecast.range_misses(both)              # every season's misses for a 20-lap stint, for live.py's ranges
     (out / "ranges.json").write_text(json.dumps(
         {k: [float(x) for x in np.quantile(miss[both["compound"] == k], [0.1, 0.9])] for k in model.COMPOUNDS}))
     for name, yrs in (("validation", VALIDATION), ("holdout", HOLDOUT)):

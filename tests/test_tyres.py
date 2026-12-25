@@ -153,12 +153,31 @@ def test_ranges_use_only_earlier_seasons():
     rng = np.random.default_rng(1)
     n = 200
     w = pd.DataFrame({"year": np.repeat([2023, 2024], n), "compound": "HARD",
-                      "weekend": 0.05, "slope": 0.05 + rng.normal(0, 0.02, 2 * n)})
+                      "weekend": 0.05, "slope": 0.05 + rng.normal(0, 0.02, 2 * n),
+                      "age0": 1, "age1": 20, "track_seen_before": True})
     w.loc[w["year"] == 2024, "slope"] += 10           # a wild later season must not affect its own range
     out = forecast.add_ranges(w)
     assert out.loc[out["year"] == 2023, "range_low"].isna().all()      # nothing earlier to learn from
     width = (out["range_high"] - out["range_low"]).dropna()
     assert (width < 0.2).all()                                          # built from 2023's small misses only
+
+
+def test_ranges_widen_for_short_stints_and_new_tracks():
+    scale = forecast.range_scale
+    assert scale(1, 20) == 1 and scale(1, 40) == 1                       # never narrower than a 20-lap stint's
+    assert scale(1, 10) > scale(1, 15) > 1
+    assert np.isclose(scale(5, 14), scale(1, 10))                        # stint length counts, not tyre age
+    assert np.isclose(scale(1, 10, True), forecast.RANGE_NEW_TRACK * scale(1, 10))
+    # misses noisier at 10 laps than at 20: the ranges must still hold on both
+    rng = np.random.default_rng(2)
+    n = 4000
+    laps = np.tile([10, 20], n)
+    noise = 0.02 * (20 / laps) ** forecast.RANGE_POWER
+    w = pd.DataFrame({"year": np.repeat([2023, 2024], n), "compound": "HARD", "weekend": 0.05,
+                      "slope": 0.05 + rng.normal(0, 1, 2 * n) * noise, "age0": 1, "age1": laps, "track_seen_before": True})
+    out = forecast.add_ranges(w).dropna(subset=["range_low"])
+    inside = (out["slope"] >= out["range_low"]) & (out["slope"] <= out["range_high"])
+    assert inside.groupby(out["age1"]).mean().between(0.77, 0.83).all()
 
 
 def _two_car_race(laps=20, gap=0.2, slow_by=0.5):

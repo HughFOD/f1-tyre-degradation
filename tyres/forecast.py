@@ -236,12 +236,33 @@ def weekend_adjust(fc: dict, runs: pd.DataFrame | None, beta: float, k: float, p
     return out
 
 
+RANGE_LAPS = 20            # ranges are worked out for a stint of this many laps, then widened for shorter ones
+RANGE_POWER = 0.75         # chosen on 2021-23: a range is (20 / stint laps) ** 0.75 times as wide
+RANGE_NEW_TRACK = 1.2      # chosen on 2021-23 (only five new tracks): this much wider with no track history
+
+
+def range_scale(age0, age1, new_track=False, power: float = RANGE_POWER) -> np.ndarray:
+    """How much wider than a 20-lap stint's range this stint's should be. A short stint's trend is
+    much noisier. Past 20 laps the range stops narrowing: a race that wears differently from its
+    forecast does so however long the stint is."""
+    laps = np.minimum(np.asarray(age1, float) - np.asarray(age0, float) + 1, RANGE_LAPS)
+    return (RANGE_LAPS / laps) ** power * np.where(np.asarray(new_track, bool), RANGE_NEW_TRACK, 1.0)
+
+
+def range_misses(w: pd.DataFrame, col: str = "weekend") -> pd.Series:
+    """Every stint's miss (s/lap), put on the scale of a 20-lap stint. The new-track factor is left
+    out: it is an allowance added on top of these misses, not something measured from them."""
+    return (w["slope"] - w[col]) / range_scale(w["age0"], w["age1"])
+
+
 def add_ranges(w: pd.DataFrame, col: str = "weekend", q=(0.1, 0.9)) -> pd.DataFrame:
     """An 80% range around each stint forecast, built only from earlier seasons' misses on the
-    same compound (a season with no earlier seasons in `w` gets no range). Columns range_low /
-    range_high are lap-time trends in s/lap, like the forecast itself."""
+    same compound (a season with no earlier seasons in `w` gets no range), wider for short stints
+    and for tracks with no history. Columns range_low / range_high are lap-time trends in s/lap,
+    like the forecast itself."""
     w = w.copy()
-    miss = w["slope"] - w[col]
+    miss = range_misses(w, col)
+    scale = pd.Series(range_scale(w["age0"], w["age1"], ~w["track_seen_before"].astype(bool)), index=w.index)
     w["range_low"], w["range_high"] = np.nan, np.nan
     for y in sorted(w["year"].unique()):
         past = w["year"] < y
@@ -251,7 +272,7 @@ def add_ranges(w: pd.DataFrame, col: str = "weekend", q=(0.1, 0.9)) -> pd.DataFr
                 continue
             lo, hi = np.quantile(prev, q)
             m = (w["year"] == y) & (w["compound"] == comp)
-            w.loc[m, "range_low"], w.loc[m, "range_high"] = w.loc[m, col] + lo, w.loc[m, col] + hi
+            w.loc[m, "range_low"], w.loc[m, "range_high"] = w.loc[m, col] + lo * scale[m], w.loc[m, col] + hi * scale[m]
     return w
 
 

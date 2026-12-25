@@ -482,8 +482,8 @@ on the same compound and at the same tyre ages still differ by that much, from t
 Fitting on the race itself gets close to that line, so only about a third of the remaining error could ever be won back.</p>
 <p>Each forecast also comes with a range meant to hold 80% of the time. It held {100 * rg['inside 80% range']:.0f}% of the time
 (95% interval {100 * rg['inside, 95% interval resampling whole races']['95% interval'][0]:.0f} to {100 * rg['inside, 95% interval resampling whole races']['95% interval'][1]:.0f}%),
-but less often on short stints ({100 * rg['by stint length']['8-13 laps']:.0f}% for 8 to 13 laps) and at tracks with no history
-({100 * (rg['new tracks'] or 0):.0f}%). Misses are mostly whole-race surprises, when a track wears very differently from its past.</p>
+and about as often on short stints ({100 * rg['by stint length']['8-13 laps']:.0f}% for 8 to 13 laps) as on long ones, but only
+{100 * (rg['new tracks'] or 0):.0f}% at tracks with no history. Misses are mostly whole-race surprises, when a track wears very differently from its past.</p>
 </div>
 </section>
 

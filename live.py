@@ -76,6 +76,8 @@ def make_forecast(year: int, ev: Path, race: str, c: pd.DataFrame, d: pd.DataFra
     pit = float(pit if pd.notna(pit) else pl["pit_loss"].median())
     plan = strategy.best_plan(fc, total, pit, {x: total for x in data.DRY})
     ranges = json.loads(RANGES.read_text()) if RANGES.exists() else {}
+    new_track = not (past["track"] == trk).any()
+    wider = float(forecast.range_scale(1, forecast.RANGE_LAPS, new_track))      # these ranges are for a 20-lap stint
     tyres = {}
     for comp in model.COMPOUNDS:
         trend = float(forecast.predicted_slope(fc, comp, 1, 20))
@@ -83,12 +85,14 @@ def make_forecast(year: int, ev: Path, race: str, c: pd.DataFrame, d: pd.DataFra
         tyres[comp] = {
             "time lost to wear after 10 / 20 / 30 laps (s)": [round(float(model.loss_after(fc, comp, a)), 2) for a in (10, 20, 30)],
             "20-lap stint trend (s/lap)": round(trend, 3),
-            "80% range": None if lo is None else [round(trend + lo, 3), round(trend + hi, 3)],
+            "80% range": None if lo is None else [round(trend + lo * wider, 3), round(trend + hi * wider, 3)],
         }
     return {
         "race": race, "year": year, "track": trk, "made_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "uses": {"races before this one": int(c["race_id"].nunique()), "practice long runs this weekend": int(len(runs))},
         "tyres": tyres,
+        "range rule": {"for a stint of (laps)": forecast.RANGE_LAPS, "shorter stints: times (20 / laps) to the power": forecast.RANGE_POWER,
+                       "no history at this track": new_track},
         "plan": {"stints": [f"{x} {n} laps" for x, n in zip(plan["compounds"], plan["laps"])],
                  "pit loss used (s)": round(pit, 1),
                  "safety car rule": f"if a safety car or VSC comes out within {SC_WINDOW} laps of a planned stop, stop then"},
@@ -126,7 +130,10 @@ def score_one(f: dict, c: pd.DataFrame, d: pd.DataFrame | None = None) -> dict |
         inside = None
         if r:
             t = f["tyres"][comp]["20-lap stint trend (s/lap)"]
-            inside = float(((g["slope"] - pred >= r[0] - t) & (g["slope"] - pred <= r[1] - t)).mean())
+            # forecasts made before ranges depended on stint length are scored as they were made
+            power = f.get("range rule", {}).get("shorter stints: times (20 / laps) to the power", 0.0)
+            s_ = forecast.range_scale(g["age0"], g["age1"], power=power)
+            inside = float(((g["slope"] - pred >= (r[0] - t) * s_) & (g["slope"] - pred <= (r[1] - t) * s_)).mean())
         out["stints"][comp] = {"count": int(len(g)), "median miss over 20 laps (s)": round(float(np.median(miss)), 2),
                                "median absolute miss over 20 laps (s)": round(float(np.median(np.abs(miss))), 2),
                                "share inside 80% range": None if inside is None else round(inside, 2)}
