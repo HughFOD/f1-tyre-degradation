@@ -8,7 +8,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from tyres import data, forecast, model, replay, report, stats, strategy
+from tyres import data, forecast, model, replay, report, stats, strategy, undercut
 
 # Chosen on 2023 only (validation). 2024-2026 is the holdout.
 MIN_GAP = 2.0      # seconds behind the car ahead for a lap to count as clean air
@@ -40,6 +40,7 @@ def main():
     glob = forecast.typical(model.fit_all(c, ridge=1.0))
     params = forecast.race_params(c, glob, RIDGE)
     params.to_csv(out / "wear_by_race.csv", index=False)
+    undercut.run(d, params)                           # when does pitting early work? (pit_battles.csv, undercut.json)
     summary = {"settings": {"min gap to car ahead (s)": MIN_GAP, "ridge": RIDGE, "track history shrinkage": TRACK_K,
                             "weekend": WEEKEND, "safety-car window (laps)": SC_WINDOW,
                             "tuned on": VALIDATION, "tested on": HOLDOUT}}

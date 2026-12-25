@@ -1,0 +1,498 @@
+{
+  "worked": {
+    "chaser first": {
+      "value": 0.485,
+      "low": 0.437,
+      "high": 0.538,
+      "n": 406,
+      "races": 141
+    },
+    "leader first": {
+      "value": 0.22,
+      "low": 0.174,
+      "high": 0.272,
+      "n": 373,
+      "races": 136
+    },
+    "same lap": {
+      "value": 0.175,
+      "low": 0.119,
+      "high": 0.237,
+      "n": 126,
+      "races": 78
+    }
+  },
+  "worked by gap": {
+    "chaser first": {
+      "0-1 s": {
+        "value": 0.729,
+        "low": 0.638,
+        "high": 0.814,
+        "n": 107,
+        "races": 68
+      },
+      "1-2 s": {
+        "value": 0.506,
+        "low": 0.434,
+        "high": 0.575,
+        "n": 158,
+        "races": 95
+      },
+      "2-3 s": {
+        "value": 0.277,
+        "low": 0.2,
+        "high": 0.362,
+        "n": 141,
+        "races": 84
+      }
+    },
+    "leader first": {
+      "0-1 s": {
+        "value": 0.296,
+        "low": 0.22,
+        "high": 0.372,
+        "n": 152,
+        "races": 81
+      },
+      "1-2 s": {
+        "value": 0.204,
+        "low": 0.137,
+        "high": 0.275,
+        "n": 152,
+        "races": 100
+      },
+      "2-3 s": {
+        "value": 0.087,
+        "low": 0.029,
+        "high": 0.154,
+        "n": 69,
+        "races": 53
+      }
+    },
+    "same lap": {
+      "0-1 s": {
+        "value": 0.342,
+        "low": 0.216,
+        "high": 0.487,
+        "n": 38,
+        "races": 30
+      },
+      "1-2 s": {
+        "value": 0.143,
+        "low": 0.053,
+        "high": 0.244,
+        "n": 42,
+        "races": 35
+      },
+      "2-3 s": {
+        "value": 0.065,
+        "low": 0.0,
+        "high": 0.15,
+        "n": 46,
+        "races": 37
+      }
+    }
+  },
+  "worked by gap, answered next lap": {
+    "0-1 s": {
+      "value": 0.651,
+      "low": 0.5,
+      "high": 0.805,
+      "n": 43,
+      "races": 39
+    },
+    "1-2 s": {
+      "value": 0.346,
+      "low": 0.25,
+      "high": 0.439,
+      "n": 78,
+      "races": 57
+    },
+    "2-3 s": {
+      "value": 0.215,
+      "low": 0.123,
+      "high": 0.313,
+      "n": 79,
+      "races": 54
+    }
+  },
+  "worked by gap, answered after 2-5 laps": {
+    "0-1 s": {
+      "value": 0.781,
+      "low": 0.672,
+      "high": 0.881,
+      "n": 64,
+      "races": 45
+    },
+    "1-2 s": {
+      "value": 0.662,
+      "low": 0.562,
+      "high": 0.76,
+      "n": 80,
+      "races": 56
+    },
+    "2-3 s": {
+      "value": 0.355,
+      "low": 0.242,
+      "high": 0.474,
+      "n": 62,
+      "races": 50
+    }
+  },
+  "worked by laps the rival waited": {
+    "1": {
+      "value": 0.36,
+      "low": 0.293,
+      "high": 0.429,
+      "n": 200,
+      "races": 108
+    },
+    "2": {
+      "value": 0.493,
+      "low": 0.353,
+      "high": 0.627,
+      "n": 71,
+      "races": 56
+    },
+    "3": {
+      "value": 0.617,
+      "low": 0.5,
+      "high": 0.745,
+      "n": 47,
+      "races": 35
+    },
+    "4": {
+      "value": 0.667,
+      "low": 0.533,
+      "high": 0.792,
+      "n": 48,
+      "races": 42
+    },
+    "5": {
+      "value": 0.725,
+      "low": 0.581,
+      "high": 0.861,
+      "n": 40,
+      "races": 32
+    }
+  },
+  "seconds gained per lap": {
+    "value": 1.097,
+    "low": 0.961,
+    "high": 1.236,
+    "n": 394,
+    "races": 139
+  },
+  "by tyre wear": {
+    "low": {
+      "worked": {
+        "value": 0.412,
+        "low": 0.333,
+        "high": 0.49,
+        "n": 131,
+        "races": 72
+      },
+      "per lap": {
+        "value": 0.761,
+        "low": 0.584,
+        "high": 0.89,
+        "n": 131,
+        "races": 72
+      },
+      "advantage": 0.39
+    },
+    "middle": {
+      "worked": {
+        "value": 0.469,
+        "low": 0.376,
+        "high": 0.563,
+        "n": 130,
+        "races": 70
+      },
+      "per lap": {
+        "value": 1.071,
+        "low": 0.903,
+        "high": 1.298,
+        "n": 130,
+        "races": 70
+      },
+      "advantage": 0.84
+    },
+    "high": {
+      "worked": {
+        "value": 0.565,
+        "low": 0.47,
+        "high": 0.656,
+        "n": 131,
+        "races": 67
+      },
+      "per lap": {
+        "value": 1.515,
+        "low": 1.333,
+        "high": 1.742,
+        "n": 131,
+        "races": 67
+      },
+      "advantage": 1.36
+    }
+  },
+  "by track": {
+    "Abu Dhabi Grand Prix": {
+      "value": 1.24,
+      "low": 0.857,
+      "high": 1.609,
+      "n": 19,
+      "races": 7,
+      "worked": 0.526
+    },
+    "Australian Grand Prix": {
+      "value": 0.234,
+      "low": -11.27,
+      "high": 0.866,
+      "n": 11,
+      "races": 3,
+      "worked": 0.364
+    },
+    "Austrian Grand Prix": {
+      "value": 1.146,
+      "low": 0.671,
+      "high": 1.318,
+      "n": 31,
+      "races": 9,
+      "worked": 0.355
+    },
+    "Azerbaijan Grand Prix": {
+      "value": 0.923,
+      "low": 0.213,
+      "high": 1.574,
+      "n": 12,
+      "races": 6,
+      "worked": 0.417
+    },
+    "Bahrain Grand Prix": {
+      "value": 1.995,
+      "low": 1.599,
+      "high": 2.386,
+      "n": 39,
+      "races": 7,
+      "worked": 0.744
+    },
+    "Belgian Grand Prix": {
+      "value": 1.521,
+      "low": 1.133,
+      "high": 2.552,
+      "n": 24,
+      "races": 6,
+      "worked": 0.625
+    },
+    "British Grand Prix": {
+      "value": 0.66,
+      "low": 0.637,
+      "high": 1.048,
+      "n": 20,
+      "races": 6,
+      "worked": 0.4
+    },
+    "Chinese Grand Prix": {
+      "value": 1.487,
+      "low": 0.977,
+      "high": 2.057,
+      "n": 10,
+      "races": 3,
+      "worked": 0.6
+    },
+    "Dutch Grand Prix": {
+      "value": 0.904,
+      "low": 0.629,
+      "high": 0.999,
+      "n": 14,
+      "races": 4,
+      "worked": 0.357
+    },
+    "Emilia Romagna Grand Prix": {
+      "value": 1.193,
+      "low": 0.795,
+      "high": 1.848,
+      "n": 11,
+      "races": 4,
+      "worked": 0.545
+    },
+    "Hungarian Grand Prix": {
+      "value": 1.283,
+      "low": 0.989,
+      "high": 1.413,
+      "n": 20,
+      "races": 9,
+      "worked": 0.55
+    },
+    "Italian Grand Prix": {
+      "value": 0.663,
+      "low": 0.512,
+      "high": 0.885,
+      "n": 14,
+      "races": 5,
+      "worked": 0.286
+    },
+    "Japanese Grand Prix": {
+      "value": 1.419,
+      "low": 0.931,
+      "high": 2.181,
+      "n": 13,
+      "races": 5,
+      "worked": 0.462
+    },
+    "Las Vegas Grand Prix": {
+      "value": 1.302,
+      "low": 0.753,
+      "high": 1.481,
+      "n": 12,
+      "races": 3,
+      "worked": 0.75
+    },
+    "Qatar Grand Prix": {
+      "value": -0.12,
+      "low": -0.594,
+      "high": 1.465,
+      "n": 13,
+      "races": 4,
+      "worked": 0.308
+    },
+    "Spanish Grand Prix": {
+      "value": 1.497,
+      "low": 1.176,
+      "high": 1.854,
+      "n": 26,
+      "races": 8,
+      "worked": 0.577
+    },
+    "São Paulo Grand Prix": {
+      "value": 1.264,
+      "low": 0.357,
+      "high": 2.037,
+      "n": 15,
+      "races": 5,
+      "worked": 0.4
+    },
+    "United States Grand Prix": {
+      "value": 1.025,
+      "low": 0.656,
+      "high": 1.768,
+      "n": 23,
+      "races": 7,
+      "worked": 0.478
+    }
+  },
+  "tracks differ by luck, chance": 0.0,
+  "stops": {
+    "typical swing, s (quartiles)": [
+      -1.62,
+      1.47
+    ],
+    "wins": 191,
+    "attempts": 394,
+    "wins only thanks to the stops": 42,
+    "losses only because of the stops": 53
+  },
+  "still ahead at the flag": {
+    "worked": {
+      "value": 0.723,
+      "low": 0.654,
+      "high": 0.795,
+      "n": 159,
+      "races": 84
+    },
+    "failed": {
+      "value": 0.194,
+      "low": 0.138,
+      "high": 0.256,
+      "n": 170,
+      "races": 102
+    }
+  },
+  "predicting it": {
+    "attempts scored": 158,
+    "always say the average": 0.252,
+    "gap": 0.225,
+    "gap and the rival's wait": 0.21
+  },
+  "funnel": {
+    "early stops within 3 s": 1244,
+    "rival stopped within 5 laps": 469,
+    "rival stopped later": 522,
+    "rival never stopped again": 253
+  },
+  "other definitions": [
+    {
+      "gap up to": 2,
+      "wait up to": 1,
+      "chaser first": 0.455,
+      "leader first": 0.344
+    },
+    {
+      "gap up to": 2,
+      "wait up to": 3,
+      "chaser first": 0.537,
+      "leader first": 0.271
+    },
+    {
+      "gap up to": 2,
+      "wait up to": 5,
+      "chaser first": 0.596,
+      "leader first": 0.25
+    },
+    {
+      "gap up to": 2,
+      "wait up to": 10,
+      "chaser first": 0.667,
+      "leader first": 0.243
+    },
+    {
+      "gap up to": 3,
+      "wait up to": 1,
+      "chaser first": 0.36,
+      "leader first": 0.256
+    },
+    {
+      "gap up to": 3,
+      "wait up to": 3,
+      "chaser first": 0.428,
+      "leader first": 0.237
+    },
+    {
+      "gap up to": 3,
+      "wait up to": 5,
+      "chaser first": 0.485,
+      "leader first": 0.22
+    },
+    {
+      "gap up to": 3,
+      "wait up to": 10,
+      "chaser first": 0.56,
+      "leader first": 0.216
+    },
+    {
+      "gap up to": 5,
+      "wait up to": 1,
+      "chaser first": 0.246,
+      "leader first": 0.22
+    },
+    {
+      "gap up to": 5,
+      "wait up to": 3,
+      "chaser first": 0.301,
+      "leader first": 0.199
+    },
+    {
+      "gap up to": 5,
+      "wait up to": 5,
+      "chaser first": 0.359,
+      "leader first": 0.186
+    },
+    {
+      "gap up to": 5,
+      "wait up to": 10,
+      "chaser first": 0.44,
+      "leader first": 0.188
+    }
+  ]
+}

@@ -1,12 +1,13 @@
 # F1 tyre degradation
 
-**Website: https://hughod.com/f1-tyre-degradation/** (pick a track to see its wear curves and pit plans)
+**Website: https://hughod.com/f1-tyre-degradation/** (pick a track to see its wear curves and pit plans, or an undercut to see why it worked)
 
 Forecasting how much time each F1 stint will lose to tyre wear, before the race, from earlier races and that weekend's practice; then testing the pit plans those forecasts lead to. Every setting was chosen on seasons up to 2023 and scored on 2024-2026.
 
 - **Forecasts miss by 0.95 s per 20-lap stint** on 1,702 stints from 2024-26, against 1.48 s if tyre wear is ignored. Most of what's left is noise no forecast can remove.
 - **Pit plans pick the same number of stops as the best plan in hindsight in 83% of dry races**, but use the soft tyre far more often than winners do (71% of plans against 30%).
 - **Replaying real races with overtaking, the model's plans finish level with the teams' own** (average 5.59 vs 5.58 for top-10 finishers). A safety-car rule adds about 0.3 places to the model's plans, which is promising but doesn't clearly beat the teams yet.
+- **Pitting before a rival works about half the time:** the car behind got ahead in 48% of 406 undercuts since 2018, against 22% when the car in front stopped first. The gap, how long the rival waits and tyre wear decide it.
 - **Live forecasts:** each race is now forecast before it starts and scored after, timestamped on GitHub. The first was the [2026 Abu Dhabi GP](forecasts/2026/23-abu-dhabi-grand-prix.json): 26 of 30 clean stints finished inside their 80% ranges, but the plan's second tyre (hard) was wrong; the top 10 all used mediums.
 
 Contents: [the data](#the-data) · [the idea](#the-idea) · [how it is tested](#how-it-is-tested) · [findings](#findings-2024-to-2026) · [what I tried](#what-i-tried-to-improve-it) · [live forecasts](#live-forecasts) · [run it](#run-it)
@@ -133,6 +134,29 @@ The test above scores plans on clean-air race time, the same lap-time model that
 - **The safety-car rule is promising, not proven.** If a safety car or VSC is already out and a stop is due within 6 laps, stop now: the stop costs about half as much. The rule only reacts to a safety car that was out on the previous lap, so a pit wall could really make the call. The window was chosen on 2021-23 (no rule: 5.49; 3 laps: 5.37; 6: 5.34; 10: 5.36; 15: 5.42; 20: 5.80). On 2024-26 it gains 0.27 places over the plain model plan (+0.09 to +0.51) and 0.27 over the teams' plans (−0.03 to +0.57). Don't lean on the first interval just clearing zero: before stint order was set on purpose, it was 0.21 (−0.01 to +0.47), and re-ordering seven of the model's pit plans was enough to move it. It changed the outcome in only 11 of 56 races, and most of the gain is in 2025-26 (2024: 5.07 → 5.00, 2025: 5.83 → 5.51, 2026: 5.93 → 5.46).
 - **The replay flatters the model.** It judges every plan with the same wear model the plans came from, so the best plan in hindsight finishes 0.66 places (0.32 to 0.99) ahead of the teams here. That's the size of the home advantage. The other cars don't react, so undercuts and covering stops aren't in it, and a stop under a safety car is assumed to cost half the usual time. Every stint is also replayed as if it began on new tyres, the teams' real ones included. On 2021-23, giving the teams' stints their real tyre ages moves their replayed average from 5.35 to 5.52, The model's plans would need real tyre ages too before the two could be compared that way.
 
+### When does pitting early work?
+
+A driver stuck behind a rival can stop first and use fresh tyres to jump ahead: the undercut. `tyres/battles.py` finds every pair of cars running within 3 s of each other one lap before the first of them stopped, and checks who was ahead once both had stopped. It leaves out teammates, wet tyres, safety cars, drive-throughs, and fights where the second car waited more than 5 laps.
+
+| Gap before the first stop | Car behind stops first (406) | Car in front stops first (373) | Both stop on the same lap (126) |
+|---|---:|---:|---:|
+| **All** | **48%** (44 to 54%) | **22%** (17 to 27%) | 17% (12 to 24%) |
+| Under 1 s | 73% | 30% | 34% |
+| 1 to 2 s | 51% | 20% | 14% |
+| 2 to 3 s | 28% | 9% | 7% |
+
+*How often the car behind ended up in front, 2018-26, with 95% intervals.*
+
+The gain splits exactly into fresh tyres (the rival's laps on old tyres against the same number on new ones) and the stops themselves:
+
+- **Fresh tyres gain about 1.1 s for each lap the rival stays out** (0.96 to 1.24). When the rival stopped on the next lap, the move worked 36% of the time; after five laps, 72%.
+- **Wear sets the size of the gain.** Splitting attempts into thirds by how much slower the old tyres were than the new ones (from the race's own wear fit), the gain rises from 0.8 to 1.1 to 1.5 s a lap, and success from 41% to 47% to 56%.
+- **Tracks differ by more than luck.** Moving races between tracks at random never gave differences this large in 2,000 tries. Bahrain (2.0 s a lap), Spa, Barcelona and Shanghai (1.5 s) gain most; Monza and Silverstone (0.7 s) little. Qatar is lowest (-0.1 s) but very uncertain. Most tracks have only 10 to 25 attempts.
+- **The stops swing about a quarter of the results.** 42 of 191 successes needed a quicker stop than the rival's; 53 failures would have worked with equal stops.
+- **The place usually lasts:** drivers who got ahead were still ahead at the flag 72% of the time.
+
+**Limits.** Teams choose when to try this, so 48% against 22% isn't all caused by stopping early. Only fights with a quick answer count: of 1,244 early stops within 3 s, the rival answered within 5 laps in 469. The success rate depends on those cut-offs, from 25% (within 5 s, answered next lap) to 67% (within 2 s, answered within 10 laps), but the undercut beat being the second to stop in all 12 versions tried. The wear link uses the race's own fit, so it explains results and doesn't forecast them. Calling a single attempt in advance is hard: fitted on 2018-23 and scored on 158 attempts from 2024-26, the gap cuts the squared error from 0.252 to 0.225. Time penalties served at a stop aren't separated out. Every attempt is in `output/pit_battles.csv` and every number in `output/undercut.json`.
+
 ### Wet races
 
 Not forecast. Since 2019 only 14 races had 300+ laps on intermediates, about one or two a season: too few to tune on 2023 and test on later years. One clear finding: **intermediates barely wear**. Compared with the rest of the field on the same lap, a set is only about 0.2 s slower after 30 laps. In the wet, what matters is how fast the track dries and when to switch to slicks, not tyre wear.
@@ -209,6 +233,7 @@ Or from a terminal: `python run.py`, then `python experiments.py` to re-run the 
 | `tyres/strategy.py` | pit-lane time loss, plan search, and the strategy tests |
 | `tyres/replay.py` | the race replay: overtaking model, replaying a driver's race with another plan, the safety-car rule |
 | `tyres/life.py` | the tyre-life survival model |
+| `tyres/battles.py`, `tyres/undercut.py` | pit-stop battles: when stopping before a rival gains the place |
 | `live.py`, `forecasts/` | timestamped forecasts before each race, scored after it |
 | `tyres/report.py` | charts |
 | `tyres/website.py` | builds the project page, `docs/index.html` |

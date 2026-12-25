@@ -5,7 +5,7 @@ import json
 
 import pandas as pd
 
-from . import forecast
+from . import forecast, undercut
 from .data import ROOT
 
 OUT = ROOT / "output"
@@ -432,11 +432,11 @@ def build() -> str:
 <div class="wrap">
 <header class="top"><span><a href="https://hughod.com/">Hugh O'Donnell</a></span><span><a href="{REPO}">Code and full write-up on GitHub</a></span></header>
 
-<p class="kicker">How fast do Formula 1 tyres wear out?</p>
-<h1>Forecasting F1 tyre wear before the race</h1>
+<p class="kicker">Formula 1 tyre wear and pit stops</p>
+<h1>When F1 tyres wear out, and when to stop</h1>
 <p class="lede">I separated fuel burn from tyre wear in every Grand Prix since 2018, forecast each race's wear from earlier
 races and that weekend's practice, and tested the forecasts and the pit plans they lead to on 2024 to 2026, seasons the model
-never saw while it was being built.</p>
+never saw while it was being built. I also measured <a href="#undercut">when pitting before a rival gains the place</a>.</p>
 
 <div class="facts hero">
   <div class="fact"><div class="big">{st['err']['weekend']:.2f} s</div><p>typical forecast miss over a 20-lap stint,
@@ -548,6 +548,7 @@ not proven.</p>
 </div>
 </section>
 
+{undercut.section(_track_label)}
 <section id="tried">
 <div class="read"><h2>What I tried, and what held up</h2>
 <p>Every idea was tuned on seasons up to 2023 and then tested on 2024 to 2026, races it had never seen.
@@ -563,15 +564,15 @@ project, not associated with Formula 1 or Pirelli.</p>
 </div>"""
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How fast do F1 tyres wear out? | Hugh O'Donnell</title>
-<meta property="og:title" content="How fast do F1 tyres wear out?"><meta property="og:description" content="Tyre wear separated from fuel burn for every F1 race since 2018, forecast before each race, and tested on pit strategy."><meta property="og:image" content="https://hughod.com/f1-tyre-degradation/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://hughod.com/f1-tyre-degradation/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="Tyre wear separated from fuel burn for every F1 race since 2018, forecast before each race, and tested on pit strategy.">
+<title>When F1 tyres wear out, and when to stop | Hugh O'Donnell</title>
+<meta property="og:title" content="When F1 tyres wear out, and when to stop"><meta property="og:description" content="Tyre wear separated from fuel burn for every F1 race since 2018, forecast before each race and tested on pit strategy, plus when pitting early gains a place."><meta property="og:image" content="https://hughod.com/f1-tyre-degradation/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://hughod.com/f1-tyre-degradation/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Tyre wear separated from fuel burn for every F1 race since 2018, forecast before each race and tested on pit strategy, plus when pitting early gains a place.">
 <link rel="canonical" href="{SITE}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%2324282c' stroke='%23ee3b2b' stroke-width='6'/%3E%3C/svg%3E">
-<style>{CSS}</style></head><body>{body}
-<script>{JS.replace("__DATA__", json.dumps(data))}</script></body></html>"""
+<style>{CSS}{undercut.CSS}</style></head><body>{body}
+<script>{JS.replace("__DATA__", json.dumps(data))}{undercut.script(_track_label)}</script></body></html>"""
     DOCS.mkdir(exist_ok=True)
     (DOCS / "index.html").write_text(page)
     return str(DOCS / "index.html")
