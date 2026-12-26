@@ -204,9 +204,10 @@ def script(place) -> str:
     return JS.replace("__UNDERCUT__", json.dumps({"names": NAMES, "battles": rows}, ensure_ascii=False))
 
 
-def headline() -> dict:
+def headline() -> tuple[float, float]:
+    """How often the car behind gets ahead: when it stops first, and when the car in front does."""
     w = _load()[0]["worked"]
-    return {"n": w["chaser first"]["n"], "worked": f"{100 * w['chaser first']['value']:.0f}%", "other": f"{100 * w['leader first']['value']:.0f}%"}
+    return w["chaser first"]["value"], w["leader first"]["value"]
 
 
 def section(place) -> str:

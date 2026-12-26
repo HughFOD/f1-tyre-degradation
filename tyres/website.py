@@ -170,6 +170,11 @@ border:7px solid;font:800 .85rem var(--wide);font-stretch:112%;background:#16191
 .js .panel:not(.on){display:none}
 .inner .lede{display:none}.inner h1{font-size:1.15rem;margin:20px 0 4px;max-width:none}      /* past Overview, the title shrinks to one line */
 section:focus{outline:none}
+.found{max-width:46em;margin:22px 0 0}
+.found>div{padding:20px 0;border-top:1px solid var(--line)}
+.found h3{font-size:1.3rem;font-stretch:108%;font-weight:700;line-height:1.3;letter-spacing:0;margin:0 0 6px}
+.found p{margin:0}
+.err.simple .row{grid-template-columns:7.5em 1fr;margin-bottom:12px}.err.simple .lab{color:var(--chalk);font-size:1rem}
 .wts{margin:20px 0 0}
 .wt{display:grid;grid-template-columns:7.2em 1fr 3em;gap:12px;align-items:center;min-height:30px;border-top:1px solid var(--line);font-size:.95rem}
 .wt a{display:flex;align-items:center;min-height:30px}
@@ -203,7 +208,8 @@ section+section{padding-top:56px}
 .facts{gap:18px}
 .fact{display:grid;grid-template-columns:6rem 1fr;gap:12px}
 .fact .big{font-size:1.5rem}
-.err .row{grid-template-columns:1fr;margin-bottom:14px}
+.err:not(.simple) .row{grid-template-columns:1fr;margin-bottom:14px}
+.found h3{font-size:1.15rem}
 table.small{font-size:.86rem}
 }
 """
@@ -477,8 +483,16 @@ def _opening_chart(f: dict, plan: list) -> str:
             f'<figcaption class="note">{note}</figcaption></figure>')
 
 
+def _about(x: float) -> str:
+    """A share in plain words, for the Overview: 0.48 is 'about half'."""
+    words = {.1: "one time in ten", .2: "one time in five", .25: "a quarter of the time", 1 / 3: "a third of the time", .4: "two times in five",
+             .5: "half the time", .6: "three times in five", 2 / 3: "two thirds of the time", .75: "three quarters of the time"}
+    return "about " + words[min(words, key=lambda k: abs(k - x))]
+
+
 def wear_by_track(min_races: int = 4) -> tuple[str, str]:
-    """Every race since 2018 as a dot: seconds a lap lost after 20 laps, by track. Returns (heading, html)."""
+    """Seconds a lap lost after 20 laps, by track. Returns a five-bar summary for the Overview and the full
+    list for the Races tab, where every race since 2018 is a dot."""
     w = pd.read_csv(OUT / "wear_by_race.csv")
 
     def lost(r) -> float:                            # the race's tyres, weighted by how many clean laps each ran
@@ -497,12 +511,22 @@ def wear_by_track(min_races: int = 4) -> tuple[str, str]:
         name = f'<a href="#explorer" data-track="{t}">{t}</a>' if t in linked else f'<span class="muted">{t}</span>'
         rows += (f'<div class="wt" title="{t}: {g.count()[t]} races">{name}<div class="t" aria-hidden="true">{dots}<b style="left:{100 * m / top:.1f}%"></b></div>'
                  f'<span class="num">{m:.1f} s</span></div>')
-    return (f"{med.index[0]} is hardest on tyres, {med.index[-1]} and {med.index[-2]} the easiest", f'''
+    bars = [(t, med[t], "var(--model)") for t in med.index[:2]] + [("Typical", w["lost"].median(), "#7b848c")] \
+        + [(t, med[t], "var(--model)") for t in med.index[-2:]]
+    short = "".join(f'<div class="row"><span class="lab">{t}</span><div class="t"><span style="width:{76 * v / med.iloc[0]:.1f}%;background:{col}"></span>'
+                    f'<b class="num" style="left:{76 * v / med.iloc[0]:.1f}%">{v:.1f} s</b></div></div>' for t, v, col in bars)
+    summary = f'''<section id="wear"><h2>Some tracks wear tyres out much faster</h2>
+<p>How much slower each lap is after 20 laps on the same tyres.</p>
+<div class="err simple">{short}</div>
+<p><a href="#by-track">See all {len(med)} tracks</a></p></section>'''
+    return summary, (f'''<section id="by-track">
+<h2>{med.index[0]} is hardest on tyres, {med.index[-1]} and {med.index[-2]} the easiest</h2>
 <p class="read">Seconds a lap lost after 20 laps on a set. Each small dot is one race since 2018, and the large dot is the track's median.
-Pick a track to see its latest race.</p>
+Pick a track to see its latest race above.</p>
 <div class="wts">{rows}</div>
 <p class="note read" style="margin-top:12px">Tracks with at least {min_races} races. The same track can wear very differently from year to year, so neighbours in the list
-are often too close to call. Each race averages its tyres by the clean laps they ran.</p>''')
+are often too close to call. Each race averages its tyres by the clean laps they ran.</p>
+</section>''')
 
 
 def latest_section() -> str:
@@ -643,43 +667,40 @@ def build() -> str:
     idea_rows = "".join(row(*i) for i in ideas if i[1] == "Kept")
     other_rows = "".join(row(*i) for i in ideas if i[1] != "Kept")
     n_other = sum(i[1] != "Kept" for i in ideas)
-    uw = undercut.headline()
-    track_title, track_chart = wear_by_track()
+    first, second = undercut.headline()
+    track_summary, track_chart = wear_by_track()
     latest = latest_section()
+    pit = pd.read_csv(OUT / "strategy_holdout.csv")["pit_loss"].median()
     findings = f"""<section id="findings"><h2>What I found</h2>
-<div class="facts" style="margin-top:20px">
-  <div class="fact"><div class="big">{st['err']['weekend']:.2f}&nbsp;s</div><p>typical forecast miss over a 20-lap stint, against {st['err']['fuel_only']:.2f} s
-  ignoring tyre wear and {st['err']['hindsight']:.2f} s even with hindsight. <a href="#forecast">How it was tested</a></p></div>
-  <div class="fact"><div class="big">Level</div><p>with the teams. Replaying top-10 drivers' races, the model's pit plans finish {rp["average finish, model plan"]:.2f}
-  on average and the teams' own {rp["average finish, team's real plan"]:.2f}, a gap well within the replay's error. <a href="#replay">The replay</a></p></div>
-  <div class="fact"><div class="big">{uw["worked"]}</div><p>of {uw["n"]} attempts to jump a rival by pitting first worked, against {uw["other"]} for the car behind when the
-  car in front stopped first. Teams choose when to try, so that isn't all cause. <a href="#undercut">When it works</a></p></div>
-</div>
-<p class="read" style="margin-top:24px"><b>The weak spot is the soft tyre:</b> {100 * sg['plan uses soft']:.0f}% of the model's plans use softs, and only {100 * sg['winner used soft']:.0f}% of winners did
-(<a href="#strategy">why</a>). Of {len(ideas)} ideas I looked at, <a href="#tried">{len(ideas) - n_other} held up</a>. The forecasts and pit plans are
-tested on 2024 to 2026, seasons the model never saw while it was being built.</p></section>
-<section id="by-track"><h2>{track_title}</h2>{track_chart}</section>"""
+<div class="found">
+<div><h3>Tyre wear can be predicted before a race, but only roughly.</h3>
+<p>After 20 laps, the forecast lap time is off by {st['err']['weekend']:.2f} seconds on average. Ignoring wear, it's {st['err']['fuel_only']:.2f}.
+<a href="#forecast">See the accuracy</a></p></div>
+<div><h3>The model's pit stops work as well as the teams' own, but no better.</h3>
+<p>I reran {rp["races"]} past races on a computer with each set of stops, and the average finish came out level. <a href="#replay">See the replay</a></p></div>
+<div><h3>A driver close behind who stops first gets ahead {_about(first)}.</h3>
+<p>If the car in front stops first instead, they get ahead only {_about(second)}. <a href="#undercut">See when it works</a></p></div>
+</div></section>
+{track_summary}"""
     body = f"""
 <div class="wrap">
 <header class="top"><span><a href="https://hughod.com/">Hugh O'Donnell</a></span><span><a href="{REPO}">Code on GitHub</a></span></header>
 
 <h1>When F1 tyres wear out, and when to stop</h1>
-<p class="lede">I separated tyre wear from fuel burn in {st['races']} Formula 1 races since 2018, forecast it, and built pit plans from
-the forecasts. In a replay of {rp["races"]} races those plans did as well as
-the teams' own, but no better.</p>
+<p class="lede">Formula 1 tyres get slower as they wear, but a pit stop for new ones costs about {pit:.0f} seconds.
+I built a model that predicts the wear and picks when to stop.</p>
 
 <nav class="tabbar" aria-label="Parts of this page"><div class="tabs">
-<a href="#findings">Overview</a><a href="#explorer">Races</a><a href="#undercut">Undercut</a><a href="#forecast">Accuracy</a><a href="#method">Method</a>
+<a href="#findings">Overview</a><a href="#explorer">Races</a><a href="#undercut">Pitting early</a><a href="#forecast">Accuracy</a><a href="#method">Method</a>
 </div></nav>
 <noscript><p class="note" style="margin-top:16px">The interactive charts need JavaScript. Everything else is below.</p></noscript>
 
 <div class="panel on" id="overview">
 {findings}
-<p class="next"><a href="#explorer">Next: compare every track</a></p>
 </div>
 
 <div class="panel" id="races">
-<p class="jump"><a href="#explorer">Every track</a>{'<a href="#latest">Latest race</a>' if latest else ""}</p>
+<p class="jump"><a href="#explorer">Every track</a><a href="#by-track">Wear by track</a>{'<a href="#latest">Latest race</a>' if latest else ""}</p>
 <section id="explorer">
 <div class="read">
 <h2>Every track's latest race</h2>
@@ -699,6 +720,7 @@ the teams' own, but no better.</p>
   <aside id="side" class="side" aria-live="polite"></aside>
 </div>
 </section>
+{track_chart}
 {latest}
 <p class="next"><a href="#undercut">Next: when pitting early works</a></p>
 </div>
@@ -810,8 +832,8 @@ These are the ones that held up.</p></div>
 </section>
 </div>
 
-<footer><p>Lap timing for 2018 to 2026 comes from <a href="https://github.com/TracingInsights">TracingInsights</a>, which archives
-the official live-timing feed. Pirelli's compound choices are in the repository with a source for every race. This is an unofficial
+<footer><p>Lap times for 2018 to 2026 come from <a href="https://github.com/TracingInsights">TracingInsights</a>, which archives
+Formula 1's official timing. The tyres Pirelli brought to each race are listed on GitHub with their sources. This is an unofficial
 project, not associated with Formula 1 or Pirelli.</p>
 <p>The code, the data and the full write-up are <a href="{REPO}">on GitHub</a>. More of my projects are at <a href="https://hughod.com/">hughod.com</a>.</p></footer>
 </div>"""
