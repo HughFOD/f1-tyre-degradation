@@ -87,6 +87,8 @@ a:hover{text-decoration-color:var(--chalk)}
 .read{max-width:66ch}
 header.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;align-items:baseline;padding:22px 0 0;color:var(--dust);font-size:.92rem}
 header.top a{color:var(--dust)}
+header.top .name{color:var(--chalk);font-weight:700;font-stretch:112%;font-size:1.02rem;text-decoration:none;margin-right:8px;white-space:nowrap}
+header.top .by{font-size:.86rem;white-space:nowrap}
 h1,h2,h3{font-stretch:125%;font-weight:800;line-height:1.02;letter-spacing:-.01em;margin:0}
 h1{font-size:clamp(1.95rem,5vw,3.5rem);margin:44px 0 14px;max-width:15em;text-wrap:balance}
 .trackselect{display:none;margin:0 0 16px}
@@ -202,6 +204,7 @@ footer{margin:56px 0 48px;padding-top:18px;border-top:1px solid var(--line);colo
 @media (max-width:600px){
 .wrap{padding:0 16px}
 h1{margin-top:28px}
+header.top{flex-wrap:nowrap;gap:10px}header.top .name{font-size:.93rem;margin-right:4px}header.top .by{font-size:.8rem}header.top .wide{display:none}
 .tracks{display:none}.trackselect{display:block}
 .tabs{gap:0;justify-content:space-between}.tabs a{font-size:clamp(.82rem,3.9vw,.95rem)}
 section+section{padding-top:56px}
@@ -684,7 +687,8 @@ def build() -> str:
 {track_summary}"""
     body = f"""
 <div class="wrap">
-<header class="top"><span><a href="https://hughod.com/">Hugh O'Donnell</a></span><span><a href="{REPO}">Code on GitHub</a></span></header>
+<header class="top"><span><a class="name" href="#findings">F1 Tyre Degradation</a> <a class="by" href="https://hughod.com/">by Hugh O'Donnell</a></span>
+<a href="{REPO}">Code<span class="wide"> on GitHub</span></a></header>
 
 <h1>When F1 tyres wear out, and when to stop</h1>
 <p class="lede">Formula 1 tyres get slower as they wear, but a pit stop for new ones costs about {pit:.0f} seconds.
