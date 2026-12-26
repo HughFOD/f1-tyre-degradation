@@ -7,7 +7,7 @@ Forecasting how much time each F1 stint will lose to tyre wear, before the race,
 - **Forecasts miss by 0.95 s per 20-lap stint** on 1,702 stints from 2024-26, against 1.48 s if tyre wear is ignored. Most of what's left is noise no forecast can remove.
 - **Pit plans pick the same number of stops as the best plan in hindsight in 83% of dry races**, but use the soft tyre far more often than winners do (71% of plans against 30%).
 - **Replaying real races with overtaking, the model's plans finish level with the teams' own** (average 5.59 vs 5.58 for top-10 finishers). A safety-car rule adds about 0.3 places to the model's plans, which is promising but doesn't clearly beat the teams yet.
-- **Pitting before a rival works about half the time:** the car behind got ahead in 48% of 406 undercuts since 2018, against 22% when the car in front stopped first. The gap, how long the rival waits and tyre wear decide it.
+- **Pitting before a rival works about half the time:** the car behind got ahead in 49% of 406 undercuts since 2018, against 22% when the car in front stopped first. The gap, how long the rival waits and tyre wear decide it.
 - **Live forecasts:** each race is now forecast before it starts and scored after, timestamped on GitHub. The first was the [2026 Abu Dhabi GP](forecasts/2026/23-abu-dhabi-grand-prix.json): 26 of 30 clean stints finished inside their 80% ranges, but the plan's second tyre (hard) was wrong; the top 10 all used mediums.
 
 Contents: [the data](#the-data) · [the idea](#the-idea) · [how it is tested](#how-it-is-tested) · [findings](#findings-2024-to-2026) · [what I tried](#what-i-tried-to-improve-it) · [live forecasts](#live-forecasts) · [run it](#run-it)
@@ -140,7 +140,7 @@ A driver stuck behind a rival can stop first and use fresh tyres to jump ahead: 
 
 | Gap before the first stop | Car behind stops first (406) | Car in front stops first (373) | Both stop on the same lap (126) |
 |---|---:|---:|---:|
-| **All** | **48%** (44 to 54%) | **22%** (17 to 27%) | 17% (12 to 24%) |
+| **All** | **49%** (44 to 54%) | **22%** (17 to 27%) | 17% (12 to 24%) |
 | Under 1 s | 73% | 30% | 34% |
 | 1 to 2 s | 51% | 20% | 14% |
 | 2 to 3 s | 28% | 9% | 7% |
@@ -155,7 +155,7 @@ The gain splits exactly into fresh tyres (the rival's laps on old tyres against 
 - **The stops swing about a quarter of the results.** 42 of 191 successes needed a quicker stop than the rival's; 53 failures would have worked with equal stops.
 - **The place usually lasts:** drivers who got ahead were still ahead at the flag 72% of the time.
 
-**Limits.** Teams choose when to try this, so 48% against 22% isn't all caused by stopping early. Only fights with a quick answer count: of 1,244 early stops within 3 s, the rival answered within 5 laps in 469. The success rate depends on those cut-offs, from 25% (within 5 s, answered next lap) to 67% (within 2 s, answered within 10 laps), but the undercut beat being the second to stop in all 12 versions tried. The wear link uses the race's own fit, so it explains results and doesn't forecast them. Calling a single attempt in advance is hard: fitted on 2018-23 and scored on 158 attempts from 2024-26, the gap cuts the squared error from 0.252 to 0.225. Time penalties served at a stop aren't separated out. Every attempt is in `output/pit_battles.csv` and every number in `output/undercut.json`.
+**Limits.** Teams choose when to try this, so 49% against 22% isn't all caused by stopping early. Only fights with a quick answer count: of 1,244 early stops within 3 s, the rival answered within 5 laps in 469. The success rate depends on those cut-offs, from 25% (within 5 s, answered next lap) to 67% (within 2 s, answered within 10 laps), but the undercut beat being the second to stop in all 12 versions tried. The wear link uses the race's own fit, so it explains results and doesn't forecast them. Calling a single attempt in advance is hard: fitted on 2018-23 and scored on 158 attempts from 2024-26, the gap cuts the squared error from 0.252 to 0.225. Time penalties served at a stop aren't separated out. Every attempt is in `output/pit_battles.csv` and every number in `output/undercut.json`.
 
 ### Wet races
 

@@ -124,23 +124,19 @@ CSS = r"""
 .uc-pick button{font:600 .88rem var(--wide);font-stretch:110%;color:var(--dust);background:transparent;border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:44px;cursor:pointer}
 .uc-pick button:hover{color:var(--chalk);border-color:var(--dust)}
 .uc-pick button[aria-pressed=true]{color:var(--asphalt);background:var(--chalk);border-color:var(--chalk)}
-#undercut select{font:600 1rem var(--wide);color:var(--chalk);background:var(--kerb);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-height:44px;max-width:100%}
-#undercut .chart circle{cursor:pointer}
-#undercut .side select{width:100%;margin:4px 0 18px}
-#undercut dl{margin:0 0 12px}
-#undercut dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
-#undercut dt{color:var(--dust)}#undercut dd{margin:0;white-space:nowrap}
+#attempts select{font:600 1rem var(--wide);color:var(--chalk);background:var(--kerb);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-height:44px;max-width:100%}
+#attempts .chart circle{cursor:pointer}
+#attempts .side select{width:100%;margin:4px 0 18px}
+#attempts dl{margin:0 0 12px}
+#attempts dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+#attempts dt{color:var(--dust)}#attempts dd{margin:0;white-space:nowrap}
 .uc-key{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid var(--model);background:var(--model)}
 .uc-key.no{background:none;border-color:var(--dust)}
-.uc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:44px 56px;margin:56px 0 0}
 .uc-row{display:grid;grid-template-columns:7.2em 1fr 3.2em;gap:12px;align-items:center;margin:0 0 5px;font-size:.95rem}
 .uc-row .t{height:14px;position:relative}
-.uc-row .t span{display:block;height:100%;border-radius:0 3px 3px 0;background:var(--model)}
-.uc-row .t span.alt{background:#6d757d}
-.uc-h{margin:16px 0 6px;font-weight:700;font-size:.95rem}
 .uc-row.dot{margin:0;border-top:1px solid var(--line);padding:4px 0}
 .uc-row.dot .t i{position:absolute;top:6px;height:2px;background:var(--dust)}
-.uc-row.dot .t u{position:absolute;top:-5px;bottom:-5px;width:1px;background:#6d757d}
+.uc-row.dot .t u{position:absolute;top:-5px;bottom:-5px;width:1px;background:var(--context)}
 .uc-row.dot .t b{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--model)}
 """
 
@@ -204,25 +200,21 @@ def script(place) -> str:
     return JS.replace("__UNDERCUT__", json.dumps({"names": NAMES, "battles": rows}, ensure_ascii=False))
 
 
-def headline() -> tuple[float, float]:
-    """How often the car behind gets ahead: when it stops first, and when the car in front does."""
-    w = _load()[0]["worked"]
-    return w["chaser first"]["value"], w["leader first"]["value"]
-
-
-def section(place) -> str:
+def section(place, lead, fold) -> str:
+    """`lead` and `fold` are the page's own building blocks for an opening chart and a folded detail."""
     s, _ = _load()
-    pc = lambda x: f"{100 * x['value']:.0f}%"
+    pc = lambda x: f"{100 * round(x['value'] * x['n']) / x['n']:.0f}%"      # from whole counts: the saved share is already rounded
     rng = lambda x: f"{100 * x['low']:.0f} to {100 * x['high']:.0f}%"
     w, st, fl, fu = s["worked"], s["stops"], s["still ahead at the flag"], s["funnel"]
     pr = s["predicting it"]
     first, other = s["worked by gap"]["chaser first"], s["worked by gap"]["leader first"]
     names = {"0-1 s": "Under 1 s", "1-2 s": "1 to 2 s", "2-3 s": "2 to 3 s"}
 
-    def bars(title, d, alt=False):
-        return f'<p class="uc-h">{title}</p>' + "".join(
-            f'<div class="uc-row"><span class="muted">{names[k]}</span><div class="t"><span{" class=alt" if alt else ""} '
-            f'style="width:{100 * v["value"]:.1f}%"></span></div><span class="num">{pc(v)}</span></div>' for k, v in d.items())
+    pairs = [(names[k], first[k]["value"], other[k]["value"]) for k in first]
+    opening = '<div class="gaps">' + "".join(
+        f'<div class="g"><div class="p">' + "".join(f'<div><b class="num">{100 * v:.0f}%</b><span style="height:{100 * v / .85:.1f}%"></span></div>' for v in (a, b))
+        + f'</div><div class="n">{n} behind</div></div>' for n, a, b in pairs) + "</div>"
+    key = '<div class="key2"><span><i></i>Stopped first</span><span><i class="o"></i>Stopped second</span></div>'
 
     lo, hi = -1.0, 3.0
     at = lambda v: 100 * (min(max(v, lo), hi) - lo) / (hi - lo)
@@ -235,14 +227,12 @@ def section(place) -> str:
     nxt, late = s["worked by gap, answered next lap"], s["worked by gap, answered after 2-5 laps"]
     return f"""
 <section id="undercut">
-<div class="read">
-<h2>When does pitting early work?</h2>
-<p>A driver stuck behind a rival can stop first and use fresh tyres to jump ahead: the undercut. In {w['chaser first']['n']} attempts
-since 2018 it worked <b>{pc(w['chaser first'])}</b> of the time (95% interval {rng(w['chaser first'])}). When the car in front stopped first
-instead, the car behind got ahead only {pc(w['leader first'])} of the time ({rng(w['leader first'])}).</p>
-<p>Each dot below is one attempt. Above the dashed line, fresh tyres gained more than the gap, so the move should work.
-Dots on the wrong side of the line were decided by the pit stops themselves.</p>
-</div>
+{lead("Pitting early works best when you're right behind", "The undercut: how often the car behind got ahead, by who stopped first.", opening, key)}
+<div class="under"><p>Teams choose when to try this, so the gap isn't all caused by stopping early.</p></div>
+</section>
+<section id="attempts">
+<h2>{"Overall, about half of attempts worked" if .45 < w["chaser first"]["value"] < .55 else "Every attempt since 2018"}</h2>
+<p class="read line" style="margin-bottom:18px">Each dot is one attempt since 2018. Above the dashed line, fresh tyres gained more than the gap, so the move should work.</p>
 <div class="uc-pick"><span class="note">Rival answered</span><div class="seg" role="group" aria-label="How soon the rival stopped">
 <button type="button" data-wait="all" aria-pressed="true">Any time</button><button type="button" data-wait="1" aria-pressed="false">Next lap</button><button type="button" data-wait="2" aria-pressed="false">2 to 5 laps later</button></div>
 <label><span class="note" style="margin-right:8px">Track</span> <select id="uc-track"><option value="">All tracks</option></select></label></div>
@@ -253,29 +243,25 @@ Dots on the wrong side of the line were decided by the pit stops themselves.</p>
 <aside class="side"><label class="note" for="uc-who">Pick an attempt, or tap a dot</label><select id="uc-who"></select><div id="uc-side" aria-live="polite"></div></aside>
 </div>
 
-<div class="uc-grid">
-<div><h3>Being close matters most</h3><p class="note">How often the car behind ended up in front, by the gap before the first stop.</p>
-{bars('Car behind stopped first', first)}{bars('Car in front stopped first', other, True)}
-<p style="margin-top:22px">The rival's answer is the other half. Fresh tyres gain about {s['seconds gained per lap']['value']:.1f} s for every lap the
+<div class="folds">
+{fold("All gaps together", f"""<p>Stopping first is called the undercut. It worked <b>{pc(w['chaser first'])}</b> of the time in {w['chaser first']['n']} attempts
+since 2018 (95% interval {rng(w['chaser first'])}), against {pc(w['leader first'])} when the car in front stopped first ({rng(w['leader first'])}).</p>""")}
+{fold("Some tracks reward it more", f"""<p class="note">Seconds gained on fresh tyres for each lap the rival waits. Lines are 95% intervals; the upright line is zero.</p>
+{rows}
+<p class="note" style="margin-top:12px">Tracks with at least 10 attempts over 3 races. Most have only 10 to 25, so read the lines, not just the dots.
+Australia is left out: its range is too wide to draw.</p>""")}
+{fold("What else decides it", f"""<p>The rival's answer is the other half. Fresh tyres gain about {s['seconds gained per lap']['value']:.1f} s for every lap the
 rival stays out. From 1 to 2 s back, the move worked {pc(nxt['1-2 s'])} of the time when the rival stopped on the next lap,
 and {pc(late['1-2 s'])} when they waited 2 to 5 laps.</p>
 <p>Tyre wear sets the size of the prize. Where old tyres had lost the most against new ones, the gain was {tw['high']['per lap']['value']:.1f} s a lap
-and the move worked {pc(tw['high']['worked'])} of the time. Where they had lost the least, it was {tw['low']['per lap']['value']:.1f} s and {pc(tw['low']['worked'])}.</p></div>
-<div><h3>Some tracks reward it more</h3><p class="note">Seconds gained on fresh tyres for each lap the rival waits. Lines are 95% intervals; the upright line is zero.</p>
-{rows}
-<p class="note" style="margin-top:12px">Tracks with at least 10 attempts over 3 races. Most have only 10 to 25, so read the lines, not just the dots.
-Australia is left out: its range is too wide to draw.</p></div>
-</div>
-<div class="read" style="margin-top:28px">
+and the move worked {pc(tw['high']['worked'])} of the time. Where they had lost the least, it was {tw['low']['per lap']['value']:.1f} s and {pc(tw['low']['worked'])}.</p>
 <p>The place usually lasts: drivers who got ahead were still ahead at the flag {pc(fl['worked'])} of the time. Pit stops swing plenty of these fights,
-too. {st['wins only thanks to the stops']} of {st['wins']} successes needed a quicker stop than the rival's, and {st['losses only because of the stops']} failures would have
-worked with equal stops.</p>
-<p>Three cautions:</p>
-<ul class="cautions"><li>Teams choose when to try this, so the {pc(w['chaser first'])} against {pc(w['leader first'])} isn't all caused by stopping early.</li>
-<li>Only fights where the second car stopped within five laps count: {fu['rival stopped within 5 laps']} of {fu['early stops within 3 s']:,} early stops, before
+too, which is why some dots sit on the wrong side of the line. {st['wins only thanks to the stops']} of {st['wins']} successes needed a quicker stop than the rival's, and {st['losses only because of the stops']} failures would have
+worked with equal stops.</p>""")}
+{fold("Two more cautions", f"""<ul class="cautions"><li>Only fights where the second car stopped within five laps count: {fu['rival stopped within 5 laps']} of {fu['early stops within 3 s']:,} early stops, before
 removing safety cars and wet tyres.</li>
 <li>This explains past races better than it predicts one: on 2024 to 2026, knowing the gap cut the
-prediction error by only {100 * (1 - pr['gap'] / pr['always say the average']):.0f}%.</li></ul>
+prediction error by only {100 * (1 - pr['gap'] / pr['always say the average']):.0f}%.</li></ul>""")}
 </div>
 </section>
 """
