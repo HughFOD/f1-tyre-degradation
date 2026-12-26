@@ -278,6 +278,8 @@ def test_page_tabs_keep_every_old_address(tmp_path, monkeypatch):
     page = Path(website.build()).read_text()
     for old in ("latest", "explorer", "method", "forecast", "strategy", "replay", "undercut", "tried"):
         assert page.count(f'id="{old}"') == 1
+    overview = page.split('id="overview">')[1].split('class="panel"')[0]
+    assert 'id="latest"' not in overview                 # the page opens on every race, not on the newest one
     links = set(re.findall(r'href="#([\w-]+)"', page))
     assert all(f'id="{x}"' in page for x in links)
     assert page.count('class="panel') == page.split('class="tabs">')[1].split("</div>")[0].count("<a ")

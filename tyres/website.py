@@ -170,6 +170,14 @@ border:7px solid;font:800 .85rem var(--wide);font-stretch:112%;background:#16191
 .js .panel:not(.on){display:none}
 .inner .lede{display:none}.inner h1{font-size:1.15rem;margin:20px 0 4px;max-width:none}      /* past Overview, the title shrinks to one line */
 section:focus{outline:none}
+.wts{margin:20px 0 0}
+.wt{display:grid;grid-template-columns:7.2em 1fr 3em;gap:12px;align-items:center;min-height:30px;border-top:1px solid var(--line);font-size:.95rem}
+.wt a{display:flex;align-items:center;min-height:30px}
+.wt .t{position:relative;height:12px}
+.wt i{position:absolute;top:3px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--dust);opacity:.55}
+.wt b{position:absolute;top:0;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--model)}
+.side dl{margin:14px 0}.side dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.side dt{color:var(--dust)}.side dd{margin:0;white-space:nowrap}
 .jump{display:flex;flex-wrap:wrap;gap:0 22px;margin:14px 0 -16px;font-size:.95rem}
 .jump a,.next a{display:inline-flex;align-items:center;min-height:44px}
 .next{margin:56px 0 0;font-weight:600}
@@ -218,12 +226,19 @@ function el(tag, attrs, parent){
   const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
   for(const k in attrs) e.setAttribute(k, attrs[k]); if(parent) parent.appendChild(e); return e;
 }
+// all tracks: the average curve, for each tyre over the tracks where it ran enough clean laps to measure
+function average(c){
+  const l=DATA.filter(t=>t.clean_laps[c]>=100); if(!l.length) return null;
+  const mean=k=>curve(l[0][k],c).map((p,a)=>[a,l.reduce((s,t)=>s+curve(t[k],c)[a][1],0)/l.length]);
+  return {forecast:mean('forecast'), actual:mean('actual')};
+}
 function draw(t){
   const svg=document.getElementById('curves'); svg.innerHTML='';
   const W=Math.max(300, Math.round(svg.parentNode.clientWidth||720)), H=W<560?Math.round(W*0.78):380, L=46,R=12,T=14,B=44;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const series=[];
-  for(const c of COMP){
+  if(!t) for(const c of COMP){ const m=average(c); if(m) series.push({c,kind:'forecast',pts:m.forecast},{c,kind:'actual',pts:m.actual}); }
+  if(t) for(const c of COMP){
     series.push({c, kind:'forecast', pts:curve(t.forecast,c)});
     if(t.clean_laps[c]>=100) series.push({c, kind:'actual', pts:curve(t.actual,c)});
   }
@@ -241,7 +256,7 @@ function draw(t){
     el('path',{d, fill:'none', stroke:COL[s.c], 'stroke-width':s.kind==='actual'?3.2:2,
       'stroke-dasharray':s.kind==='forecast'?'7 6':'', class:'curve', opacity:s.kind==='forecast'?0.85:1},svg);
   }
-  svg.setAttribute('aria-label', `Time lost to tyre wear at ${t.track} ${t.year}: forecast and actual, by compound`);
+  svg.setAttribute('aria-label', !t ? `Time lost to tyre wear, average of ${DATA.length} tracks: forecast and actual, by compound` : `Time lost to tyre wear at ${t.track} ${t.year}: forecast and actual, by compound`);
 }
 function bar(plan, laps){
   const wrap=document.createElement('div'); wrap.className='bar';
@@ -259,6 +274,15 @@ function words(plan){
 }
 function side(t){
   const s=document.getElementById('side');
+  if(!t){
+    const n=DATA.length, stops=p=>p.split(' > ').length-1, soft=p=>/S/.test(p), of=f=>`${DATA.filter(f).length} of ${n}`;
+    s.innerHTML=`<h3>All tracks</h3><p class="note">The latest dry race at each of ${n} tracks. Each tyre's lines use only the tracks where it ran enough clean laps.</p><dl>
+      <div><dt>Model and winner made the same number of stops</dt><dd class="num">${of(d=>stops(d.plans.model)===stops(d.plans.winner))}</dd></div>
+      <div><dt>Model's plan used softs</dt><dd class="num">${of(d=>soft(d.plans.model))}</dd></div>
+      <div><dt>Winner used softs</dt><dd class="num">${of(d=>soft(d.plans.winner))}</dd></div></dl>
+      <p class="note">${of(d=>d.year===newest)} are ${newest} races, so these counts differ from the ones on the Accuracy tab, which cover every dry race since 2024.</p>`;
+    return;
+  }
   const tyres = t.pirelli ? COMP.map(c=>`<span class="tyre" style="border-color:${COL[c]}" title="${c.toLowerCase()} was ${t.pirelli[c]}">${t.pirelli[c]}</span>`).join('') : '';
   s.innerHTML = `<h3>${t.track} ${t.year}</h3>
     <p class="note">${t.laps} laps. A green-flag pit stop cost ${t.pit_loss.toFixed(0)} s${t.safety_car?'; there was a safety car or VSC':''}.</p>
@@ -276,19 +300,19 @@ function side(t){
 }
 function pick(i){
   current=i;
-  document.querySelectorAll('.tracks button').forEach((b,j)=>b.setAttribute('aria-pressed', i===j));
+  document.querySelectorAll('.tracks button').forEach((b,j)=>b.setAttribute('aria-pressed', i===j-1));
   sel.value=String(i);
-  draw(DATA[i]); side(DATA[i]);
+  draw(DATA[i]); side(DATA[i]);        // -1, all tracks, has no entry
 }
 const nav=document.querySelector('.tracks');
-DATA.forEach((t,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t.track;
+[{track:'All tracks'},...DATA].forEach((t,j)=>{ const i=j-1, b=document.createElement('button'); b.type='button'; b.textContent=t.track;
   b.addEventListener('click',()=>pick(i)); nav.appendChild(b); });
 const sel=document.getElementById('trackselect');
-DATA.forEach((t,i)=>{ const o=document.createElement('option'); o.value=String(i); o.textContent=`${t.track} ${t.year}`; sel.appendChild(o); });
+[{track:'All tracks',year:''},...DATA].forEach((t,j)=>{ const o=document.createElement('option'); o.value=String(j-1); o.textContent=`${t.track} ${t.year}`.trim(); sel.appendChild(o); });
 sel.addEventListener('change',()=>pick(+sel.value));
-// start on the most recent race (the list is in calendar order, so the last one of the latest season)
 const newest=Math.max(...DATA.map(t=>t.year));
-let current=DATA.map(t=>t.year).lastIndexOf(newest);
+let current=-1;            // start on all tracks, not on any one race
+document.querySelectorAll('[data-track]').forEach(a=>a.addEventListener('click',()=>pick(DATA.findIndex(t=>t.track===a.dataset.track))));
 pick(current);
 let rt; window.addEventListener('resize',()=>{clearTimeout(rt); rt=setTimeout(()=>draw(DATA[current]),150);});
 """
@@ -453,10 +477,38 @@ def _opening_chart(f: dict, plan: list) -> str:
             f'<figcaption class="note">{note}</figcaption></figure>')
 
 
-def latest_section(findings: str = "") -> str:
+def wear_by_track(min_races: int = 4) -> tuple[str, str]:
+    """Every race since 2018 as a dot: seconds a lap lost after 20 laps, by track. Returns (heading, html)."""
+    w = pd.read_csv(OUT / "wear_by_race.csv")
+
+    def lost(r) -> float:                            # the race's tyres, weighted by how many clean laps each ran
+        used = [(r[f"laps_{k}"], _wear(r, c, 20)[-1]) for c, k in DRY.items() if r[f"laps_{k}"] >= 100]
+        return sum(n * v for n, v in used) / sum(n for n, _ in used) if used else float("nan")
+
+    w["lost"] = w.apply(lost, axis=1)
+    w["place"] = [_track_label(a, b) for a, b in zip(w["race"], w["year"])]
+    g = w.dropna(subset=["lost"]).groupby("place")["lost"]
+    med = g.median()[g.count() >= min_races].sort_values(ascending=False)
+    top = 0.25 + max(g.get_group(t).max() for t in med.index)
+    linked = {t["track"] for t in explorer_data()}
+    rows = ""
+    for t, m in med.items():
+        dots = "".join(f'<i style="left:{100 * v / top:.1f}%"></i>' for v in g.get_group(t))
+        name = f'<a href="#explorer" data-track="{t}">{t}</a>' if t in linked else f'<span class="muted">{t}</span>'
+        rows += (f'<div class="wt" title="{t}: {g.count()[t]} races">{name}<div class="t" aria-hidden="true">{dots}<b style="left:{100 * m / top:.1f}%"></b></div>'
+                 f'<span class="num">{m:.1f} s</span></div>')
+    return (f"{med.index[0]} is hardest on tyres, {med.index[-1]} and {med.index[-2]} the easiest", f'''
+<p class="read">Seconds a lap lost after 20 laps on a set. Each small dot is one race since 2018, and the large dot is the track's median.
+Pick a track to see its latest race.</p>
+<div class="wts">{rows}</div>
+<p class="note read" style="margin-top:12px">Tracks with at least {min_races} races. The same track can wear very differently from year to year, so neighbours in the list
+are often too close to call. Each race averages its tyres by the clean laps they ran.</p>''')
+
+
+def latest_section() -> str:
     f = latest_forecast()
     if f is None:
-        return f'<section id="latest">{findings}</section>'
+        return ""
     made = pd.Timestamp(f["made_at_utc"]).strftime("%a %-d %b %Y, %H:%M UTC")
     plan = [(x.split()[0][0], int(x.split()[1])) for x in f["plan"]["stints"]]
     total = sum(n for _, n in plan)
@@ -471,7 +523,7 @@ def latest_section(findings: str = "") -> str:
     after = f.get("after the race")
     stops_word = lambda k: {0: "no", 1: "one", 2: "two", 3: "three", 4: "four"}.get(k, str(k))
     n_stops = len(plan) - 1
-    title = f'{_track_label(f["race"], f["year"])} {f["year"]}: forecast {stops_word(n_stops)} stop{"" if n_stops == 1 else "s"}'
+    title = f'{_track_label(f["race"], f["year"])} {f["year"]}, forecast {stops_word(n_stops)} stop{"" if n_stops == 1 else "s"}'
     if after and after.get("top 10 plans"):
         won = after["top 10 plans"][0]["plan"].count(">")
         title += f", won with {stops_word(won)}" if won != n_stops else f", and {stops_word(won)} won it"
@@ -482,11 +534,9 @@ def latest_section(findings: str = "") -> str:
         f'{" then ".join(f"{NAME_LETTER[c]} for {n} laps" for c, n in alt)}.</p>{_plan_bar(alt, total)}')
     head = f"""
 <section id="latest">
-<h2>{title}</h2>
+<h2>Latest race: {title}</h2>
 {_opening_chart(f, plan)}
-{findings}
-<div class="read" style="margin-top:64px">
-<h2>{f["race"]} {f["year"]} in detail</h2>
+<div class="read" style="margin-top:32px">
 <p>Forecast made {made}, after the last practice session and before the race, and saved to GitHub so the time can't be changed
 afterwards ({link}). It uses {f["uses"]["races before this one"]} earlier races and {f["uses"]["practice long runs this weekend"]}
 long runs from that weekend's practice.</p>
@@ -594,7 +644,9 @@ def build() -> str:
     other_rows = "".join(row(*i) for i in ideas if i[1] != "Kept")
     n_other = sum(i[1] != "Kept" for i in ideas)
     uw = undercut.headline()
-    findings = f"""<div style="margin-top:44px" id="findings"><h2>What I found</h2>
+    track_title, track_chart = wear_by_track()
+    latest = latest_section()
+    findings = f"""<section id="findings"><h2>What I found</h2>
 <div class="facts" style="margin-top:20px">
   <div class="fact"><div class="big">{st['err']['weekend']:.2f}&nbsp;s</div><p>typical forecast miss over a 20-lap stint, against {st['err']['fuel_only']:.2f} s
   ignoring tyre wear and {st['err']['hindsight']:.2f} s even with hindsight. <a href="#forecast">How it was tested</a></p></div>
@@ -605,7 +657,8 @@ def build() -> str:
 </div>
 <p class="read" style="margin-top:24px"><b>The weak spot is the soft tyre:</b> {100 * sg['plan uses soft']:.0f}% of the model's plans use softs, and only {100 * sg['winner used soft']:.0f}% of winners did
 (<a href="#strategy">why</a>). Of {len(ideas)} ideas I looked at, <a href="#tried">{len(ideas) - n_other} held up</a>. The forecasts and pit plans are
-tested on 2024 to 2026, seasons the model never saw while it was being built.</p></div>"""
+tested on 2024 to 2026, seasons the model never saw while it was being built.</p></section>
+<section id="by-track"><h2>{track_title}</h2>{track_chart}</section>"""
     body = f"""
 <div class="wrap">
 <header class="top"><span><a href="https://hughod.com/">Hugh O'Donnell</a></span><span><a href="{REPO}">Code on GitHub</a></span></header>
@@ -616,20 +669,21 @@ the forecasts. In a replay of {rp["races"]} races those plans did as well as
 the teams' own, but no better.</p>
 
 <nav class="tabbar" aria-label="Parts of this page"><div class="tabs">
-<a href="#latest">Overview</a><a href="#explorer">Tracks</a><a href="#undercut">Undercut</a><a href="#forecast">Accuracy</a><a href="#method">Method</a>
+<a href="#findings">Overview</a><a href="#explorer">Races</a><a href="#undercut">Undercut</a><a href="#forecast">Accuracy</a><a href="#method">Method</a>
 </div></nav>
 <noscript><p class="note" style="margin-top:16px">The interactive charts need JavaScript. Everything else is below.</p></noscript>
 
 <div class="panel on" id="overview">
-{latest_section(findings)}
+{findings}
 <p class="next"><a href="#explorer">Next: compare every track</a></p>
 </div>
 
-<div class="panel" id="tracks">
+<div class="panel" id="races">
+<p class="jump"><a href="#explorer">Every track</a>{'<a href="#latest">Latest race</a>' if latest else ""}</p>
 <section id="explorer">
 <div class="read">
 <h2>Every track's latest race</h2>
-<p>Pick a track to compare the forecast with what happened, and the model's pit plan with the winner's.</p>
+<p>The forecast against what happened, averaged over every track. Pick one to see its race, and the model's pit plan beside the winner's.</p>
 </div>
 <label class="trackselect"><span class="note">Track</span> <select id="trackselect"></select></label>
 <div class="tracks" role="group" aria-label="Choose a track"></div>
@@ -640,11 +694,12 @@ the teams' own, but no better.</p>
     <span><i style="border-color:var(--soft)"></i>Soft</span><span><i style="border-color:var(--medium)"></i>Medium</span><span><i style="border-color:var(--hard)"></i>Hard</span></div>
     <figcaption class="note" style="margin-top:8px">Seconds slower than a new tyre, with fuel burn and each driver's pace taken out.
     A compound with too few clean laps in the race has only its forecast drawn. These forecasts and pit plans use earlier races only,
-    not that weekend's practice, so they can differ from the forecast made for the same race on the Overview tab.</figcaption>
+    not that weekend's practice, so they can differ from the forecast saved before the latest race.</figcaption>
   </figure>
   <aside id="side" class="side" aria-live="polite"></aside>
 </div>
 </section>
+{latest}
 <p class="next"><a href="#undercut">Next: when pitting early works</a></p>
 </div>
 
@@ -686,7 +741,7 @@ the tyres really wore that day. These plans, and the replay below, use earlier r
 </div>
 <div class="read" style="margin-top:28px">
 <p>The soft tyre is the weak spot, and the choice is usually close: where a plan uses softs, it beats the best plan without them by
-a median of {sg['when the plan uses softs, faster than the best plan without them by, median s']:.1f} s over the whole race. The <a href="#explorer">Tracks tab</a> shows both.</p>
+a median of {sg['when the plan uses softs, faster than the best plan without them by, median s']:.1f} s over the whole race. The <a href="#explorer">Races tab</a> shows both.</p>
 <p>Softs probably look better in race data than they are. In practice they lose more time per lap than mediums, but in races the two wear
 about the same, most likely because drivers nurse them over short stints. The model takes that at face value and plans longer soft
 stints than teams run.</p>
