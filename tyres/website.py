@@ -124,7 +124,7 @@ border:7px solid;font:800 .85rem var(--wide);font-stretch:112%;background:var(--
 .bar{display:flex;height:18px;border-radius:3px;overflow:hidden;background:var(--kerb)}
 .bar span{display:block;height:100%;border-right:2px solid var(--asphalt)}
 .bar span:last-child{border-right:0}
-.bar span,.rows .t span,.cols span,.gaps span,.uc-row .t *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar span,.rows .t span,.cols span,.gaps span,.gap,.uc-row .t *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .note{font-size:.92rem;color:var(--dust)}
 
 
@@ -161,7 +161,7 @@ section:focus{outline:none}
 .side dl{margin:14px 0}.side dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .side dt{color:var(--dust)}.side dd{margin:0;white-space:nowrap}
 ul.cautions{margin:0 0 1em;padding-left:1.15em}ul.cautions li{margin:0 0 .5em}
-@media print{.js .panel:not(.on){display:block}.tabbar{position:static}}
+@media print{.js .panel:not(.on){display:block}.tabbar{position:static}.go,.go .ty,.gap{animation:none!important}}
 
 table{border-collapse:collapse;width:100%;max-width:900px;font-size:.96rem}
 td,th{padding:12px 14px 12px 0;border-top:1px solid var(--line);vertical-align:top;text-align:left}
@@ -228,6 +228,26 @@ section{padding-top:32px}section+section{padding-top:80px}
 .gaps .p div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;font-weight:700;font-size:clamp(1.05rem,2.4vw,1.6rem)}
 .gaps .p span{display:block;background:var(--context);border-radius:3px 3px 0 0}.gaps .p div:first-child span{background:var(--model)}
 .gaps .p div:last-child b{color:var(--dust)}
+.at-home h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.at-home .tabbar{margin-top:14px}
+h2.hero{font-size:clamp(33px,6vw,68px);line-height:1;letter-spacing:-.02em;margin:0 0 14px;max-width:13em}
+#start .line{font-size:clamp(1.05rem,1.7vw,1.25rem)}#start{padding-top:clamp(28px,4vw,44px);scroll-margin-top:200px}
+.asks{display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px;margin:26px 0 0}
+.asks a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;border-top:2px solid var(--chalk);font-weight:700;text-decoration:none;font-size:1.05rem}
+.asks a::after{content:"";flex:none;width:9px;height:9px;border:solid;border-width:2.5px 2.5px 0 0;transform:rotate(45deg);margin-right:4px}.asks a:hover{color:var(--model);border-color:var(--model)}
+.wait{--ty:clamp(44px,6vw,66px);margin:26px 0 22px}.wait p{margin:0 0 6px;font-weight:700}.wait .cap{font-weight:400;font-size:.85rem;margin:-8px 0 0}
+.lane1{position:relative;height:var(--ty);margin:0 0 20px;overflow:hidden;border-bottom:2px solid var(--line)}
+.lane1::after{content:"";position:absolute;right:0;top:0;bottom:0;border-right:3px solid var(--chalk)}
+.go{position:absolute;inset:0}.ty{position:absolute;right:3px;top:0;width:var(--ty);height:var(--ty)}
+.go.old{right:34%}
+.gap{position:absolute;right:6px;width:calc(34% - 6px);top:12%;bottom:12%;background:var(--model);display:flex;align-items:center;justify-content:center;color:#111416;font-size:clamp(1rem,2.4vw,1.8rem);white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){
+.go{animation:roll 2s linear .3s both}.go .ty{animation:spin 1s linear .3s 2}
+.gap{animation:wipe .35s ease-out 2.4s both}}
+@media (min-width:701px) and (max-height:720px){h2.hero{font-size:3rem}.wait{--ty:44px;margin:14px 0 12px}.lane1{margin-bottom:14px}.asks{margin-top:14px}}
+@keyframes wipe{from{clip-path:inset(-10% 100% -10% 0)}to{clip-path:inset(-10% 0 -10% 0)}}
+@keyframes roll{from{transform:translateX(calc(-100% + var(--ty)))}to{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:700px){.asks{grid-template-columns:1fr;gap:0}.asks a{min-height:50px;border-top:1px solid var(--line)}.asks a:last-child{border-bottom:1px solid var(--line)}}
 .gaps .n{white-space:nowrap;border-top:1px solid var(--line);padding-top:8px;font-size:.98rem}
 @media (max-width:600px){.cols{height:240px}.gaps{height:280px}.gaps .n{font-size:.86rem}.tabs a{font-size:clamp(12.5px,3.65vw,14px)}
 .rows .r{grid-template-columns:1fr;gap:4px;margin:0 0 12px;min-height:0}.rows.short .r{grid-template-columns:6.6em 1fr;margin:0 0 10px;min-height:38px}.rows .t{height:28px}.rows .t .v{line-height:28px}}
@@ -356,10 +376,13 @@ TABS_JS = r"""
 const tabs=[...document.querySelectorAll('.tabs a')], panels=[...document.querySelectorAll('.panel')], bar=document.querySelector('.tabbar');
 const home=panels[0];
 document.querySelector('.tabs').setAttribute('role','tablist');
-tabs.forEach((a,i)=>{ a.id='tab-'+panels[i].id; a.setAttribute('role','tab'); a.setAttribute('aria-controls',panels[i].id);
-  panels[i].setAttribute('role','tabpanel'); panels[i].setAttribute('aria-labelledby',a.id); });
+const of=tabs.map(a=>document.querySelector(a.getAttribute('href')).closest('.panel'));      // the opening view has no tab of its own
+tabs.forEach((a,i)=>{ a.id='tab-'+of[i].id; a.setAttribute('role','tab'); a.setAttribute('aria-controls',of[i].id);
+  of[i].setAttribute('role','tabpanel'); of[i].setAttribute('aria-labelledby',a.id); });
 function open(panel){
-  panels.forEach((p,i)=>{ const on=p===panel; p.classList.toggle('on',on); tabs[i].setAttribute('aria-selected',on); tabs[i].tabIndex=on?0:-1; });
+  panels.forEach(p=>p.classList.toggle('on',p===panel)); const k=of.indexOf(panel);
+  tabs.forEach((a,i)=>{ a.setAttribute('aria-selected',i===k); a.tabIndex=i===Math.max(k,0)?0:-1; });
+  document.body.classList.toggle('at-home',k<0);
   // a hidden chart has no width, so draw it now; a chart that fails must not take the tabs down with it
   try{ draw(DATA[current]); }catch(e){ console.error(e); }
   try{ drawUndercut(); }catch(e){ console.error(e); }
@@ -368,7 +391,7 @@ const find=hash=>{ let e=null; try{ e=document.getElementById(decodeURIComponent
 function unfold(e){ for(let d=e.closest('details');d;d=d.parentElement.closest('details')) d.open=true; }      // an address inside a fold opens it
 function place(e){            // a tab's first section starts at the tab bar; later ones scroll into view
   const first=e.closest('.panel').querySelector('section');
-  if(e!==first&&!first.querySelector('.lead').contains(e)) e.scrollIntoView(); else if(window.scrollY>barTop()) window.scrollTo(0,barTop());
+  if(e!==first&&!first.querySelector('.lead')?.contains(e)) e.scrollIntoView(); else if(window.scrollY>barTop()) window.scrollTo(0,barTop());
 }
 function barTop(){ const p=bar.style.position; bar.style.position='static'; const y=bar.getBoundingClientRect().top+window.scrollY; bar.style.position=p; return y; }
 function go(hash,swap){       // swap: replace the history entry, so arrowing through tabs doesn't fill it
@@ -384,7 +407,7 @@ document.addEventListener('click',ev=>{ const a=ev.target.closest('a[href^="#"]'
 document.querySelector('.tabs').addEventListener('keydown',ev=>{ const i=tabs.indexOf(document.activeElement); if(i<0) return;
   const j={ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[ev.key];
   if(ev.key===' '){ ev.preventDefault(); go(tabs[i].getAttribute('href')); }
-  if(j===undefined) return; ev.preventDefault(); go(tabs[j].getAttribute('href'),true); tabs[j].focus({preventScroll:true}); });
+  if(j===undefined) return; ev.preventDefault(); go(tabs[j].getAttribute('href'),tabs.some(t=>t.getAttribute('aria-selected')==='true')); tabs[j].focus({preventScroll:true}); });
 let st; window.addEventListener('scroll',()=>{ clearTimeout(st); st=setTimeout(()=>history.replaceState({y:window.scrollY},''),120); },{passive:true});
 window.addEventListener('popstate',ev=>{ clearTimeout(st); const e=find(location.hash); if(e) unfold(e); open(e?e.closest('.panel'):home);
   if(ev.state&&ev.state.y!==undefined) window.scrollTo(0,ev.state.y); else if(e) place(e); else window.scrollTo(0,0); });
@@ -538,8 +561,9 @@ def _opening_chart(f: dict, plan: list) -> str:
             f'{_fold("How to read this chart", f"<p>Seconds a lap. {note}</p>")}</figure>')
 
 
-def wear_by_track(min_races: int = 4) -> str:
-    """Seconds a lap lost after 20 laps, by track: a simple chart, and a fold with every race since 2018 as a dot."""
+def wear_by_track(min_races: int = 4) -> tuple[str, float]:
+    """Seconds a lap lost after 20 laps, by track: a simple chart, and a fold with every race since 2018 as a dot.
+    Also returns the typical track's value, for the opening view."""
     w = pd.read_csv(OUT / "wear_by_race.csv")
 
     def lost(r) -> float:                            # the race's tyres, weighted by how many clean laps each ran
@@ -574,7 +598,7 @@ Pick a track to see its latest race.</p>
 <div class="wts">{rows}</div>
 <p class="note" style="margin-top:12px">At least {min_races} races each. The same track can wear very differently from year to year, so neighbours in the list
 are often too close to call. Each race averages its tyres by the clean laps they ran.</p>""", True, "by-track")}</div>
-</section>'''
+</section>''', typical
 
 
 def latest_section() -> str:
@@ -669,6 +693,23 @@ long runs from that weekend's practice.</p>""")
 </section>"""
 
 
+def _home(races: int, typical: float) -> str:
+    """The opening view: two tyres roll one lap, and the old one is still short of the line when the new one gets there."""
+    asks = [("wear", "Which tracks wear tyres most?"), ("undercut", "Does stopping early work?"), ("replay", "Can my model match the teams?")]
+    links = "".join(f'<a href="#{h}">{q}</a>' for h, q in asks)
+    tyre = ('<svg class="ty" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="29" fill="#1d2226"/><circle cx="30" cy="30" r="22" fill="none" stroke="var(--chalk)" stroke-width="3.5" stroke-dasharray="52 17"/>'
+            '<circle cx="30" cy="30" r="14" fill="#59626a"/><path d="M30,17V43M18.7,23.5L41.3,36.5M18.7,36.5L41.3,23.5" stroke="#1d2226" stroke-width="3"/></svg>')
+    return f"""<div class="panel on" id="home"><section id="start">
+<h2 class="hero">When should an F1 car change tyres?</h2>
+<p class="line">Old tyres are slower. Stops cost time too. I studied {races} races.</p>
+<div class="wait" role="img" aria-label="One lap on new tyres and one on tyres 20 laps old: at a typical track the old set is {typical:.1f} seconds slower">
+<p>New tyres</p><div class="lane1"><div class="go new">{tyre}</div></div>
+<p>20 laps old</p><div class="lane1"><div class="gap"><b>{typical:.1f} s a lap</b></div><div class="go old">{tyre}</div></div>
+<p class="note cap">Time lost at a typical track. Gap not to scale.</p></div>
+<nav class="asks" aria-label="Start here">{links}</nav>
+</section></div>"""
+
+
 def build() -> str:
     data, st = explorer_data(), stats()
     sg = st["strategy"]
@@ -706,7 +747,7 @@ def build() -> str:
     idea_rows = "".join(row(*i) for i in ideas if i[1] == "Kept")
     other_rows = "".join(row(*i) for i in ideas if i[1] != "Kept")
     n_other = sum(i[1] != "Kept" for i in ideas)
-    track_wear = wear_by_track()
+    track_wear, typical = wear_by_track()
     latest = latest_section()
     gained = rp_ci["model plan vs team's plan (same replay)"]
     level = gained["95% interval"][0] < 0 < gained["95% interval"][1]
@@ -715,7 +756,7 @@ def build() -> str:
     softs = _rows([("My model's plans", 100 * sg["plan uses soft"], True), ("Race winners", 100 * sg["winner used soft"], False)], 100, "%", 0)
     body = f"""
 <div class="wrap">
-<header class="top"><span><a class="name" href="#wear">F1 Tyre Degradation</a> <a class="by" href="https://hughod.com/">by Hugh O'Donnell</a></span>
+<header class="top"><span><a class="name" href="#start">F1 Tyre Degradation</a> <a class="by" href="https://hughod.com/">by Hugh O'Donnell</a></span>
 <a href="{REPO}">Code<span class="wide"> on GitHub</span></a></header>
 <h1>A model of F1 tyre wear and when to stop</h1>
 
@@ -725,7 +766,9 @@ def build() -> str:
 <main>
 <noscript><p class="note" style="margin-top:16px">The interactive charts need JavaScript. Everything else is below.</p></noscript>
 
-<div class="panel on" id="tracks">
+{_home(st["races"], typical)}
+
+<div class="panel" id="tracks">
 {track_wear}
 <section id="explorer">
 {_lead("What was forecast, and what happened", 'Solid: fitted to the race. Dashed: forecast. <span id="span"></span>',

@@ -276,13 +276,14 @@ def test_page_tabs_keep_every_old_address(tmp_path, monkeypatch):
     from tyres import website
     monkeypatch.setattr(website, "DOCS", tmp_path)
     page = Path(website.build()).read_text()
-    for old in ("latest", "explorer", "method", "forecast", "strategy", "replay", "undercut", "tried", "by-track", "wear"):
+    for old in ("latest", "explorer", "method", "forecast", "strategy", "replay", "undercut", "tried", "by-track", "wear", "start"):
         assert page.count(f'id="{old}"') == 1
-    first = page.split('id="tracks">')[1].split('class="panel"')[0]
+    first = page.split('class="panel on" id="home">')[1].split('class="panel"')[0]
+    assert re.search(r"<b>\d\.\d s a lap</b>", first)
     assert 'id="latest"' not in first                 # the page opens on every race, not on the newest one
     links = set(re.findall(r'href="#([\w-]+)"', page))
     assert all(f'id="{x}"' in page for x in links)
-    assert page.count('class="panel') == page.split('class="tabs">')[1].split("</div>")[0].count("<a ")
+    assert page.count('class="panel') - 1 == page.split('class="tabs">')[1].split("</div>")[0].count("<a ")
 
 
 def test_opening_chart_copes_before_and_after_a_race(monkeypatch):
