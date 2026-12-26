@@ -2,6 +2,7 @@
 Everything the page shows is computed by run.py and experiments.py; nothing here is typed in by hand
 except the explanatory text."""
 import json
+import re
 
 import pandas as pd
 
@@ -20,7 +21,8 @@ PLACES = {"Abu Dhabi": "Abu Dhabi", "Australian": "Australia", "Austrian": "Aust
           "Italian": "Monza", "Japanese": "Suzuka", "Las Vegas": "Las Vegas", "Mexico City": "Mexico City",
           "Miami": "Miami", "Monaco": "Monaco", "Qatar": "Qatar", "Saudi Arabian": "Jeddah",
           "Singapore": "Singapore", "Spanish": "Barcelona", "São Paulo": "São Paulo", "United States": "Austin",
-          "Portuguese": "Portimão", "French": "Paul Ricard", "Russian": "Sochi", "Turkish": "Istanbul"}
+          "Portuguese": "Portimão", "French": "Paul Ricard", "Russian": "Sochi", "Turkish": "Istanbul", "German": "Hockenheim",
+          "Eifel": "Nürburgring", "Tuscan": "Mugello", "Sakhir": "Bahrain (outer)"}
 
 
 def _track_label(race: str, year: int) -> str:
@@ -65,7 +67,9 @@ def stats() -> dict:
     err = {f: float(((w[f] - w["slope"]).abs() * 19).mean())
            for f in ("fuel_only", "typical", "track_history", "weekend", "hindsight")}
     st = s["strategy_holdout"]
-    return {"err": err, "floor": s["noise_floor_holdout"]["unpredictable part, s per 20 laps (all pairs)"],
+    e = pd.read_csv(OUT / "strategy_holdout.csv")
+    softs = e["winner_plan"].str.contains("S").groupby(e["year"]).agg(["sum", "size"])
+    return {"err": err, "stop": float(e["pit_loss"].median()), "winner_softs": [(int(y), int(r["sum"]), int(r["size"])) for y, r in softs.iterrows()], "floor": s["noise_floor_holdout"]["unpredictable part, s per 20 laps (all pairs)"],
             "stints": int(len(w)), "ranges": s["ranges_holdout"], "strategy": st, "replay": s["replay_holdout"],
             "practice": s["practice_value_holdout"], "sc_window": s.get("settings", {}).get("safety-car window (laps)", 6),
             "rubber": x["Pirelli compound choices"]["median s lost after 20 laps, by rubber"],
@@ -78,34 +82,34 @@ CSS = r"""
 --soft:#ff4a36;--medium:#ffcf33;--hard:#ffffff;--model:#7cc3ef;
 --wide:"Archivo",system-ui,sans-serif;--answer:800 clamp(27px,3.7vw,40px)/1.08 var(--wide);--stretch:125%}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;color-scheme:dark}
 body{margin:0;background:var(--asphalt);color:var(--chalk);font:400 17px/1.6 var(--wide);font-stretch:100%}
 a{color:var(--chalk);text-decoration-color:var(--dust);text-underline-offset:3px}
 a:hover{text-decoration-color:var(--chalk)}
 :focus-visible{outline:2px solid var(--chalk);outline-offset:3px;border-radius:2px}
 .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
 .read{max-width:66ch}
-header.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;align-items:baseline;padding:22px 0 0;color:var(--dust);font-size:.92rem}
-header.top a{color:var(--dust)}
+header.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;align-items:center;padding:8px 0 0;color:var(--dust);font-size:.92rem}
+header.top a{color:var(--dust);display:inline-flex;align-items:center;min-height:44px}
 header.top .name{color:var(--chalk);font-weight:700;font-stretch:112%;font-size:1.02rem;text-decoration:none;margin-right:8px;white-space:nowrap}
 header.top .by{font-size:.86rem;white-space:nowrap}
 h1,h2,h3{font-stretch:125%;font-weight:800;line-height:1.02;letter-spacing:-.01em;margin:0}
-h1{font-size:clamp(.88rem,4vw,1rem);font-weight:500;font-stretch:100%;letter-spacing:0;color:var(--dust);margin:14px 0 6px;line-height:1.35}
 .trackselect{display:block;margin:0 0 16px}
 .trackselect select{font:600 1rem var(--wide);color:var(--chalk);background:var(--kerb);border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin-left:8px;min-height:44px}
+.trackselect select,#attempts select{-webkit-appearance:none;appearance:none;padding-right:34px;background:var(--kerb) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23f3f4f0' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center}
 table.small{font-size:.9rem;margin:18px 0 8px}
 table.small th{width:auto}
 h2{font-size:clamp(1.45rem,2.8vw,2.1rem);margin:0 0 14px;text-wrap:balance}
 h3{font-size:1.15rem;margin:0 0 6px}
 p{margin:0 0 1em}
-section{padding:40px 0 0;scroll-margin-top:52px}
+section{padding:40px 0 0;scroll-margin-top:48px}
 section+section{padding-top:72px}
 .muted{color:var(--dust)}
 .num{font-variant-numeric:tabular-nums;font-stretch:112%;font-weight:700}
 
 /* explorer */
 .explorer{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
-@media (max-width:860px){.explorer{grid-template-columns:1fr}}
+@media (max-width:860px){.explorer{grid-template-columns:minmax(0,1fr)}}
 .chart{width:100%;height:auto;display:block}
 .chart text{fill:var(--dust);font:500 13px var(--wide)}
 .chart .name{fill:var(--chalk);font-weight:700;font-size:15px}
@@ -140,12 +144,12 @@ border:7px solid;font:800 .85rem var(--wide);font-stretch:112%;background:var(--
 
 /* what the top 10 ran */
 .grid10{margin:10px 0 0}
-.grid10 div.r{display:grid;grid-template-columns:4.4em 1fr;align-items:center;margin:0 0 5px;font-size:.9rem;color:var(--dust)}
+.grid10 div.r{display:grid;grid-template-columns:8em 1fr;align-items:center;margin:0 0 5px;font-size:.9rem;color:var(--dust)}
 .grid10 .bar{height:21px}
 .grid10 .bar span{color:#14171a;font-weight:700;font-size:.8rem;line-height:21px;padding-left:6px}
 
 /* tabs */
-.tabbar{position:sticky;top:0;z-index:5;background:var(--asphalt);border-bottom:1px solid var(--line)}
+.tabbar{position:sticky;top:0;z-index:5;margin-top:14px;background:var(--asphalt);box-shadow:0 0 0 100vmax var(--asphalt);clip-path:inset(0 -100vmax);border-bottom:1px solid var(--line)}
 .tabs{display:flex;gap:28px}
 .tabs a{display:flex;align-items:center;min-height:48px;font-weight:600;color:var(--dust);text-decoration:none;white-space:nowrap}
 .tabs a:hover{color:var(--chalk)}
@@ -153,23 +157,24 @@ border:7px solid;font:800 .85rem var(--wide);font-stretch:112%;background:var(--
 .js .panel:not(.on){display:none}
 section:focus{outline:none}
 .wts{margin:20px 0 0}
-.wt{display:grid;grid-template-columns:7.2em 1fr 3em;gap:12px;align-items:center;min-height:30px;border-top:1px solid var(--line);font-size:.95rem}
-.wt a{display:flex;align-items:center;min-height:30px}
-.wt .t{position:relative;height:12px}
-.wt i{position:absolute;top:3px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--dust);opacity:.55}
-.wt b{position:absolute;top:0;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--model)}
+.wt{display:grid;grid-template-columns:7.2em 1fr 3em;gap:12px;align-items:center;min-height:44px;border-top:1px solid var(--line);font-size:.95rem}
+.wt a{display:flex;align-items:center;min-height:44px}
+.wt .t{position:relative;align-self:stretch;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px var(--step))}
+.wt.ax{border-top:0;min-height:26px;color:var(--dust);font-size:.88rem}.wt.ax .t{background:none}.wt.ax .t span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+#by-track p{max-width:66ch}
+.wt i{position:absolute;top:calc(50% - 3px);width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--dust);opacity:.55}
+.wt b{position:absolute;top:calc(50% - 6px);width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--model)}
 .side dl{margin:14px 0}.side dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .side dt{color:var(--dust)}.side dd{margin:0;white-space:nowrap}
 ul.cautions{margin:0 0 1em;padding-left:1.15em}ul.cautions li{margin:0 0 .5em}
 @media print{.js .panel:not(.on){display:block}.tabbar{position:static}.go,.go .ty,.gap{animation:none!important}}
 
-table{border-collapse:collapse;width:100%;max-width:900px;font-size:.96rem}
+table{border-collapse:collapse;width:100%;font-size:.96rem}
 td,th{padding:12px 14px 12px 0;border-top:1px solid var(--line);vertical-align:top;text-align:left}
 th{font-weight:700;width:34%}
 td{color:var(--dust)}table.small td{color:var(--chalk)}
 .verdict{display:inline-block;font-weight:700;color:var(--chalk);margin-right:6px}
 footer{margin:56px 0 48px;padding-top:18px;border-top:1px solid var(--line);color:var(--dust);font-size:.92rem}
-@media (prefers-reduced-motion:no-preference){.chart path.curve{transition:d .5s ease}}
 @media (max-width:600px){
 .wrap{padding:0 16px}
 header.top{flex-wrap:nowrap;gap:10px}header.top .name{font-size:.93rem;margin-right:4px}header.top .by{font-size:.8rem}header.top .wide{display:none}
@@ -180,12 +185,12 @@ table.small{font-size:.86rem}
 
 /* the top of each section, its bars and its folds */
 .line{color:var(--dust);margin:0}
-.lead h2{font:var(--answer);font-stretch:var(--stretch);letter-spacing:-.015em;margin:0 0 10px;text-wrap:balance}
+.lead h2,#attempts h2,#tried h2{font:var(--answer);font-stretch:var(--stretch);letter-spacing:-.015em;margin:0 0 10px;text-wrap:balance}
 .lead .show{min-width:0}
-.fold{scroll-margin-top:52px;border-top:1px solid var(--line);max-width:760px}
+.fold{scroll-margin-top:52px;border-top:1px solid var(--line)}
 .fold+.fold{margin-top:0}.fold:last-of-type{border-bottom:1px solid var(--line)}
-.fold.wide{max-width:none}
-.fold>summary{cursor:pointer;min-height:50px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;list-style:none}
+.fold>.in{max-width:760px}.fold.wide>.in{max-width:none}
+.fold>summary{scroll-margin-top:60px;cursor:pointer;min-height:50px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;list-style:none}
 .fold>summary::-webkit-details-marker{display:none}
 .fold>summary::after{content:"+";font-size:1.4rem;font-weight:500;line-height:1;color:var(--dust)}
 .fold[open]>summary::after{content:"−"}
@@ -205,7 +210,8 @@ table.small{font-size:.86rem}
 .three .sketch{height:170px;border-bottom:1px solid var(--context)}
 .side{margin:28px 0 0}
 .side .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 32px;margin:0 0 14px}
-.side dl{max-width:620px}
+.side .plans{margin-top:18px}
+@media (min-width:861px){.side .plans{grid-template-columns:1fr 1fr}}
 .sketch{position:relative}.sketch svg{display:block;width:100%;height:100%;overflow:visible}
 .sketch path{fill:none;vector-effect:non-scaling-stroke}
 section{padding-top:32px}section+section{padding-top:80px}
@@ -215,20 +221,21 @@ section{padding-top:32px}section+section{padding-top:80px}
 @media (min-width:860px){.show>.short{display:none}
 .cols{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px;height:300px;margin:0 0 96px}
 .cols .c{min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-decoration:none;position:relative}
-.cols .c span{background:var(--model);border-radius:2px 2px 0 0}.cols a:hover span,.cols a.on span{background:var(--chalk)}
+.cols .c span{background:var(--model);border-radius:2px 2px 0 0}.cols div.c span{background:var(--context)}.cols a:hover span,.cols a.on span{background:var(--chalk)}
 .cols .c b{font-size:13px;font-stretch:100%;text-align:center;padding-bottom:4px}
 .cols .c em{font-style:normal;font-size:14px;position:absolute;top:100%;right:50%;margin-top:8px;white-space:nowrap;transform:rotate(-45deg);transform-origin:100% 0}}
 .rows .r{grid-template-columns:15.5em 1fr;min-height:54px}
 .rows .t{height:38px}
 .rows .t .v{position:absolute;top:0;line-height:38px;padding-left:10px;font-size:1.15rem;white-space:nowrap}
-.three .sketch{height:220px}
+.greykey{display:none}@media (min-width:860px){.greykey{display:block;margin:-6px 0 0}}
+.three .sketch{height:168px}
 .gaps{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,5vw,64px);height:340px}
 .gaps .g{display:grid;grid-template-rows:1fr auto;gap:10px}
 .gaps .p{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:end}
 .gaps .p div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;font-weight:700;font-size:clamp(1.05rem,2.4vw,1.6rem)}
 .gaps .p span{display:block;background:var(--context);border-radius:3px 3px 0 0}.gaps .p div:first-child span{background:var(--model)}
 .gaps .p div:last-child b{color:var(--dust)}
-.at-home h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.at-home .tabbar{margin-top:14px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 h2.hero{font-size:clamp(33px,6vw,68px);line-height:1;letter-spacing:-.02em;margin:0 0 14px;max-width:13em}
 #start .line{font-size:clamp(1.05rem,1.7vw,1.25rem)}#start{padding-top:clamp(28px,4vw,44px);scroll-margin-top:200px}
 .asks{display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px;margin:26px 0 0}
@@ -250,7 +257,7 @@ h2.hero{font-size:clamp(33px,6vw,68px);line-height:1;letter-spacing:-.02em;margi
 @media (max-width:700px){.asks{grid-template-columns:1fr;gap:0}.asks a{min-height:50px;border-top:1px solid var(--line)}.asks a:last-child{border-bottom:1px solid var(--line)}}
 .gaps .n{white-space:nowrap;border-top:1px solid var(--line);padding-top:8px;font-size:.98rem}
 @media (max-width:600px){.cols{height:240px}.gaps{height:280px}.gaps .n{font-size:.86rem}.tabs a{font-size:clamp(12.5px,3.65vw,14px)}
-.rows .r{grid-template-columns:1fr;gap:4px;margin:0 0 12px;min-height:0}.rows.short .r{grid-template-columns:6.6em 1fr;margin:0 0 10px;min-height:38px}.rows .t{height:28px}.rows .t .v{line-height:28px}}
+.rows .r{grid-template-columns:1fr;gap:4px;margin:0 0 12px;min-height:0}.rows.short .r{grid-template-columns:6.6em 1fr;margin:0 0 4px;min-height:44px}table:not(.small) th,table:not(.small) td{display:block;width:auto}table:not(.small) th{padding:12px 0 2px}table:not(.small) td{border-top:0;padding:0 0 12px}.rows .t{height:28px}.rows .t .v{line-height:28px}}
 """
 
 
@@ -299,15 +306,19 @@ function draw(t){
   el('text',{x:(L+W-R)/2,y:H-6,'text-anchor':'middle'},svg).textContent='Laps on the tyre';
   // each tyre's name sits at the end of its line
   const ends=[];
+  const drawn=[];
   for(const s of series.sort((a,b)=>(a.kind==='actual')-(b.kind==='actual'))){
     const hit=s.pts.findIndex(p=>p[1]>ymax), pts=hit<0?s.pts:s.pts.slice(0,hit+1);
-    const d=pts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+','+y(p[1]).toFixed(1)).join(''), real=s.kind==='actual';
+    real=s.kind==='actual';
+    const same=real&&drawn.some(o=>o.every((p,i)=>Math.abs(y(p[1])-y(s.pts[i][1]))<3)), up=same?4:0; if(real) drawn.push(s.pts);      // two lines on top of each other: show both
+    const d=pts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+','+(y(p[1])-up).toFixed(1)).join('');
     el('path',{d, fill:'none', stroke:COL[s.c], 'stroke-width':real?4:2.2, 'stroke-dasharray':real?'':'7 6', class:'curve'},svg);
-    if(real||!series.some(o=>o.c===s.c&&o.kind==='actual')) ends.push({c:s.c,y:y(pts[pts.length-1][1])});
+    if(real||!series.some(o=>o.c===s.c&&o.kind==='actual')) ends.push({c:s.c,y:y(pts[pts.length-1][1])-up});
   }
   ends.sort((a,b)=>a.y-b.y).forEach((e,i)=>{ if(i&&e.y-ends[i-1].y<18) e.y=ends[i-1].y+18; });
-  const over=ends.length?Math.max(0,ends[ends.length-1].y-(H-B)):0;
-  ends.forEach(e=>el('text',{x:L+w+8,y:e.y-over+5,class:'name',style:'fill:'+COL[e.c]},svg).textContent=e.c[0]+e.c.slice(1).toLowerCase());
+  const last=ends.length-1; if(last>=0) ends[last].y=Math.min(ends[last].y,H-B);
+  for(let i=last-1;i>=0;i--) ends[i].y=Math.min(ends[i].y,ends[i+1].y-18);
+  ends.forEach(e=>el('text',{x:L+w+8,y:e.y+5,class:'name',style:'fill:'+COL[e.c]},svg).textContent=e.c[0]+e.c.slice(1).toLowerCase());
   svg.setAttribute('aria-label', !t ? `Time lost to tyre wear, averaged over the latest race at each track where a tyre ran enough: forecast and actual, by compound` : `Time lost to tyre wear at ${t.track} ${t.year}: forecast and actual, by compound`);
 }
 function bar(plan, laps){
@@ -332,17 +343,17 @@ function side(t){
       <div><dt>Model and winner made the same number of stops</dt><dd class="num">${of(d=>stops(d.plans.model)===stops(d.plans.winner))}</dd></div>
       <div><dt>Model's plan used softs</dt><dd class="num">${of(d=>soft(d.plans.model))}</dd></div>
       <div><dt>Winner used softs</dt><dd class="num">${of(d=>soft(d.plans.winner))}</dd></div></dl>
-      <p class="note">${of(d=>d.year===newest)} are ${newest} races, so these counts differ from the ones on the Pit plans tab, which cover every dry race since 2024.</p>`;
+      <p class="note">${of(d=>d.year===newest)} are ${newest} races, when winners used softs more often. The <a href="#replay">Pit plans tab</a> covers every dry race since 2024.</p>`;
     return;
   }
   const tyres = t.pirelli ? COMP.map(c=>`<span class="tyre" style="border-color:${COL[c]}" title="${c.toLowerCase()} was ${t.pirelli[c]}">${t.pirelli[c]}</span>`).join('') : '';
   s.innerHTML = `<h3>${t.track} ${t.year}: pit plans</h3>
-    <p class="note">${t.laps} laps. A green-flag pit stop cost ${t.pit_loss.toFixed(0)} s${t.safety_car?'; there was a safety car or VSC':''}.</p>
-    ${t.pirelli?`<div class="pirelli" aria-label="Pirelli compounds">${tyres}</div>`:''}
+    <p class="note">${t.laps} laps. A normal pit stop cost ${t.pit_loss.toFixed(0)} s.${t.safety_car?' There was a safety car, or a virtual one.':''}</p>
+    ${t.pirelli?`<p class="note" style="margin:0">Pirelli's soft, medium and hard that weekend. C1 is the hardest rubber it makes.</p><div class="pirelli" aria-label="Pirelli compounds">${tyres}</div>`:''}
     <div class="plans"></div>
     <p class="note">Scored on how the tyres actually wore that day, the model's plan was ${t.plan_cost.toFixed(1)} s slower than the best plan in hindsight.</p>`;
   const box=s.querySelector('.plans');
-  const rows=[['Model, before the race',t.plans.model],['Best plan in hindsight',t.plans.hindsight],['What the winner did',t.plans.winner]];
+  const rows=[['My model, before the race',t.plans.model],['Best plan in hindsight',t.plans.hindsight],['What the winner did',t.plans.winner]];
   if(t.no_softs) rows.splice(1,0,[`Best without softs, forecast ${t.no_softs.slower_by.toFixed(1)} s slower`,t.no_softs.plan]);
   for(const [label,plan] of rows){
     const d=document.createElement('div'); d.className='plan';
@@ -350,11 +361,18 @@ function side(t){
     d.appendChild(bar(plan, t.laps)); box.appendChild(d);
   }
 }
+// one race in a sentence: what 20-lap-old tyres cost, weighted by the clean laps each tyre ran, against the forecast
+function verdict(t){
+  const c=COMP.filter(k=>t.clean_laps[k]>=100), n=c.reduce((s,k)=>s+t.clean_laps[k],0); if(!n) return null;
+  const at=p=>c.reduce((s,k)=>s+t.clean_laps[k]*curve(p,k)[20][1],0)/n, a=at(t.actual), f=at(t.forecast), d=a-f;
+  return {head:Math.abs(d)<.3?'tyres wore about as forecast':d>0?'tyres wore faster than forecast':'tyres wore less than forecast',
+    line:`After 20 laps they cost ${a.toFixed(1)} s a lap. I forecast ${f.toFixed(1)} s. ${c.length<3?'A tyre with no solid line ran too few clean laps.':''}`};
+}
 function pick(i){
-  current=i;
+  current=i; const v=DATA[i]&&verdict(DATA[i]);
   document.querySelectorAll('[data-track]').forEach(a=>a.classList.toggle('on',!!DATA[i]&&a.dataset.track===DATA[i].track));
-  const h=document.querySelector('#explorer h2'); h.dataset.all=h.dataset.all||h.textContent; h.textContent=DATA[i]?`${DATA[i].track} ${DATA[i].year}: how each tyre wore`:h.dataset.all;
-  document.getElementById('span').textContent=DATA[i]?'No solid line means too few clean laps.':'Latest races, averaged: '+COMP.map(c=>`${c.toLowerCase()} at ${DATA.filter(t=>t.clean_laps[c]>=100).length} tracks`).join(', ')+'.';
+  const h=document.querySelector('#explorer h2'); h.dataset.all=h.dataset.all||h.textContent; h.textContent=DATA[i]?`${DATA[i].track} ${DATA[i].year}: ${v?v.head:'how each tyre wore'}`:h.dataset.all;
+  document.getElementById('span').textContent=DATA[i]?(v?v.line:'Too few clean laps to measure what happened.'):`Don't rank the tyres here: each averages different tracks (${COMP.map(c=>`${c.toLowerCase()} ${DATA.filter(t=>t.clean_laps[c]>=100).length}`).join(', ')}).`;
   sel.value=String(i);
   draw(DATA[i]); side(DATA[i]);        // -1, all tracks, has no entry
 }
@@ -379,6 +397,11 @@ document.querySelector('.tabs').setAttribute('role','tablist');
 const of=tabs.map(a=>document.querySelector(a.getAttribute('href')).closest('.panel'));      // the opening view has no tab of its own
 tabs.forEach((a,i)=>{ a.id='tab-'+of[i].id; a.setAttribute('role','tab'); a.setAttribute('aria-controls',of[i].id);
   of[i].setAttribute('role','tabpanel'); of[i].setAttribute('aria-labelledby',a.id); });
+// each history entry remembers the scroll, the track and the open folds, so a reload or Back lands where you were
+const folds=[...document.querySelectorAll('details.fold')];
+const snap=y=>({y:y===undefined?window.scrollY:y,t:DATA[current]?DATA[current].track:'',f:folds.flatMap((d,i)=>d.open?[i]:[])});
+function hist(how,state,hash){ try{ history[how](state,'',hash); }catch(e){} }      // Safari refuses more than 100 calls in 10 seconds
+const track=s=>{ if(s&&s.t!==undefined){ const i=DATA.findIndex(t=>t.track===s.t); if(i!==current) pick(i); } };
 function open(panel){
   panels.forEach(p=>p.classList.toggle('on',p===panel)); const k=of.indexOf(panel);
   tabs.forEach((a,i)=>{ a.setAttribute('aria-selected',i===k); a.tabIndex=i===Math.max(k,0)?0:-1; });
@@ -396,9 +419,8 @@ function place(e){            // a tab's first section starts at the tab bar; la
 function barTop(){ const p=bar.style.position; bar.style.position='static'; const y=bar.getBoundingClientRect().top+window.scrollY; bar.style.position=p; return y; }
 function go(hash,swap){       // swap: replace the history entry, so arrowing through tabs doesn't fill it
   const e=find(hash); if(!e) return false;
-  history.replaceState({y:window.scrollY},'');
-  if(hash!==location.hash) history[swap?'replaceState':'pushState']({y:0},'',hash);
-  unfold(e); open(e.closest('.panel')); place(e); history.replaceState({y:window.scrollY},''); return true;
+  if(hash!==location.hash){ if(!swap) hist('replaceState',snap()); hist(swap?'replaceState':'pushState',snap(0),hash); }
+  unfold(e); open(e.closest('.panel')); place(e); hist('replaceState',snap()); return true;
 }
 history.scrollRestoration='manual';
 document.addEventListener('click',ev=>{ const a=ev.target.closest('a[href^="#"]');
@@ -408,11 +430,14 @@ document.querySelector('.tabs').addEventListener('keydown',ev=>{ const i=tabs.in
   const j={ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[ev.key];
   if(ev.key===' '){ ev.preventDefault(); go(tabs[i].getAttribute('href')); }
   if(j===undefined) return; ev.preventDefault(); go(tabs[j].getAttribute('href'),tabs.some(t=>t.getAttribute('aria-selected')==='true')); tabs[j].focus({preventScroll:true}); });
-let st; window.addEventListener('scroll',()=>{ clearTimeout(st); st=setTimeout(()=>history.replaceState({y:window.scrollY},''),120); },{passive:true});
-window.addEventListener('popstate',ev=>{ clearTimeout(st); const e=find(location.hash); if(e) unfold(e); open(e?e.closest('.panel'):home);
+let st; window.addEventListener('scroll',()=>{ clearTimeout(st); st=setTimeout(()=>hist('replaceState',snap()),120); },{passive:true});
+sel.addEventListener('change',()=>hist('replaceState',snap())); folds.forEach(d=>d.addEventListener('toggle',()=>hist('replaceState',snap())));
+window.addEventListener('pageshow',ev=>{ const s=history.state; if(ev.persisted&&s&&s.y!==undefined) window.scrollTo(0,s.y); });
+window.addEventListener('popstate',ev=>{ clearTimeout(st); track(ev.state); const e=find(location.hash); if(e) unfold(e); open(e?e.closest('.panel'):home);
   if(ev.state&&ev.state.y!==undefined) window.scrollTo(0,ev.state.y); else if(e) place(e); else window.scrollTo(0,0); });
-const e=find(location.hash), back=history.state; if(e) unfold(e); open(e?e.closest('.panel'):home);
-if(back&&back.y!==undefined) window.scrollTo(0,back.y);
+const e=find(location.hash), back=history.state; track(back); if(back&&back.f) back.f.forEach(i=>{ if(folds[i]) folds[i].open=true; }); if(e) unfold(e); open(e?e.closest('.panel'):home);
+if(back&&back.y!==undefined){ const y=back.y, put=()=>window.scrollTo(0,y); put();
+  if(document.readyState!=='complete') window.addEventListener('load',()=>{ put(); setTimeout(put,0); },{once:true}); }
 else if(e){ const put=()=>{ if(document.contains(e)) place(e); };
   put(); if(document.fonts) document.fonts.ready.then(put); }      // the web font can change heights
 })();
@@ -439,7 +464,7 @@ def _rows(rows: list, top: float, unit: str = " s", digits: int = 2) -> str:
 def _error_bars(st: dict) -> str:
     e = st["err"]
     return _rows([("Ignore tyre wear", e["fuel_only"], False), ("Assume a typical race", e["typical"], False), ("This track's history", e["track_history"], False), ("My forecast", e["weekend"], True),
-                  ("Fitted after the race", e["hindsight"], False)], 1.6)
+                  ("Best possible, in hindsight", e["hindsight"], False)], 1.6)
 
 
 def _sketch() -> str:
@@ -455,7 +480,7 @@ def _sketch() -> str:
         return d
 
     says = "Illustration: time lost to fuel falls steadily over a race; time lost to tyres climbs and starts again at each stop"
-    svg = lambda inner: f'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{inner}</svg>'
+    svg = lambda inner: f'<svg viewBox="0 24 100 76" preserveAspectRatio="none" aria-hidden="true">{inner}</svg>'
     parts = [("Lap time", path(True, True)), ("Fuel", path(True, False)), ("Tyres", path(False, True))]
     return (f'<div class="three" role="img" aria-label="{says}">' + "".join(
         f'<div><p>{sign}{name}</p><div class="sketch">{svg(f"""<path d="{d}" stroke="var(--{"model" if name == "Tyres" else "chalk"})" stroke-width="4"/>""")}</div></div>'
@@ -512,7 +537,7 @@ def _lane(name: str, stints: list, params: dict, laps: int, ymax: float, faint: 
                 peaks += f'<span class="peak num" style="left:{x(n):.2f}%;top:{100 - 100 * ys[-1] / ymax:.2f}%">+{ys[-1]:.1f} s</span>'
         else:                                        # wet-weather tyres have no wear model: a flat block, no number
             shapes += f'<rect x="{x(0):.2f}" y="88" width="{100 * share:.2f}" height="12" fill="{COLOUR.get(c, OTHER)}"/>'
-        text = f"{tyre}, {n} laps" if i == 0 and share >= .3 else f"{tyre} {n}" if share >= .4 or (share >= .2 and len(tyre) < 7) else f"{c}{n}" if share >= .09 else ""
+        text = f"{tyre.capitalize()}, {n} laps" if share >= .36 else f"{tyre.capitalize()} {n}" if share >= .4 or (share >= .2 and len(tyre) < 7) else f"{c}{n}" if share >= .09 else ""
         labels += f'<span style="left:{x(0):.2f}%">{text}</span>'
         start += n
     return (f'<div class="lane" role="img" aria-label="{name}: {"; then ".join(said)}."><p class="name">{name}</p><div class="plot">'
@@ -582,6 +607,8 @@ def wear_by_track(min_races: int = 4) -> tuple[str, float]:
         name = f'<a href="#explorer" data-track="{t}">{t}</a>' if t in linked else f'<span class="muted">{t}</span>'
         rows += (f'<div class="wt" title="{t}: {g.count()[t]} races">{name}<div class="t" aria-hidden="true">{dots}<b style="left:{100 * m / top:.1f}%"></b></div>'
                  f'<span class="num">{m:.1f} s</span></div>')
+    axis = ('<div class="wt ax" aria-hidden="true"><span></span><div class="t">' + "".join(f'<span style="left:{100 * v / top:.1f}%">{v} s</span>' for v in range(int(top) + 1))
+            + "</div><span></span></div>")
     typical, peak = w["lost"].median(), med.iloc[0]
     five = [(t, med[t]) for t in med.index[:2]] + [("Typical track", typical)] + [(t, med[t]) for t in med.index[-2:]]
     def tap(t, cls, inner):                              # tracks with a race to show open it
@@ -590,12 +617,14 @@ def wear_by_track(min_races: int = 4) -> tuple[str, float]:
                                                      f'<b class="v num" style="left:{100 * v / peak:.1f}%">{v:.1f} s</b></div>') for t, v in five) + "</div>"
     cols = "".join(tap(t, "c", f'<b class="num">{m:.1f}</b><span style="height:{88 * m / peak:.1f}%"></span><em>{t}</em>') for t, m in med.items())
     chart += f'<div class="cols">{cols}</div>'           # a wide screen has room for every track, and hides the short list
+    if any(t not in linked for t in med.index):
+        chart += '<p class="note greykey">Grey: no recent race to open.</p>'
     n_text = f"All {len(med)} tracks, race by race"
     return f'''<section id="wear">
-{_lead(f"{med.index[0]} wears tyres out fastest. {med.index[-1]} barely does.", "Seconds a lap lost after 20 laps on one set." + " Tap a track.", chart)}
+{_lead(f"{med.index[0]} wears tyres out fastest. {med.index[-1]} barely does.", "Seconds a lap lost after 20 laps on one set." + " Pick a track to see its latest race.", chart)}
 <div class="folds">{_fold(n_text, f"""<p>Seconds a lap lost after 20 laps on a set. Each small dot is one race since 2018, and the large dot is the track's median.
 Pick a track to see its latest race.</p>
-<div class="wts">{rows}</div>
+<div class="wts" style="--step:{100 / top:.3f}%">{axis}{rows}</div>
 <p class="note" style="margin-top:12px">At least {min_races} races each. The same track can wear very differently from year to year, so neighbours in the list
 are often too close to call. Each race averages its tyres by the clean laps they ran.</p>""", True, "by-track")}</div>
 </section>''', typical
@@ -628,16 +657,20 @@ def latest_section() -> str:
     alt_html = "" if not alt else (
         f'<p class="note" style="margin-top:14px">Best plan without softs, {f["plan"]["slower without softs by (s)"]:.1f} s slower over the race: '
         f'{" then ".join(f"{NAME_LETTER[c]} for {n} laps" for c, n in alt)}.</p>{_plan_bar(alt, total)}')
+    old = re.search(r"within (\d+) laps", f["plan"].get("safety car rule", ""))
+    now = stats()["sc_window"]
+    rule = (f"If a safety car is out within {old[1]} laps of the stop, stop then" + (f" (the rule is now {now} laps)." if int(old[1]) != now else ".")
+            if old else "If a safety car is out near the stop, stop then.")
     made_fold = _fold("The forecast, saved before the race", f"""
-<p>Pit plan: {plan_words}. If a safety car is out near the stop, stop then.</p>
+<p>Pit plan: {plan_words}. {rule}</p>
 {alt_html}
-<table class="small"><tr><th scope="col">Tyre</th><th scope="col">Time lost after 20 laps</th><th scope="col">Could differ by (80% range)</th></tr>{wear}</table>
+<table class="small"><tr><th scope="col">Tyre</th><th scope="col">Seconds a lap lost after 20 laps</th><th scope="col">Could differ by (80% range)</th></tr>{wear}</table>
 <p>Forecast made {made}, after the last practice session and before the race, and saved to GitHub so the time can't be changed
 afterwards ({link}). It uses {f["uses"]["races before this one"]} earlier races and {f["uses"]["practice long runs this weekend"]}
 long runs from that weekend's practice.</p>""")
     head = f"""
 <section id="latest">
-{_lead("Latest race: " + title, "Each slope is a set of tyres losing time. A new slope is a pit stop.", _opening_chart(f, plan))}"""
+{_lead("Latest race: " + title, "Seconds a lap lost as each set of tyres wears. Each new slope starts at a pit stop.", _opening_chart(f, plan))}"""
     if not after:
         return head + f"""
 <div class="under"><h3>What happened</h3><p class="note">The race hasn't been scored yet. The score appears here after the flag.</p></div>
@@ -652,7 +685,7 @@ long runs from that weekend's practice.</p>""")
     top = after.get("top 10 plans", [])
     n = sum(v["count"] for v in after["stints"].values())
     inside = sum(v["count"] * (v["share inside 80% range"] or 0) for v in after["stints"].values())
-    verdict = f"<p><b>Tyre wear:</b> {inside:.0f} of {n} clean stints finished inside their 80% ranges.</p>"
+    verdict = f"<p><b>Tyre wear:</b> {inside:.0f} of {n} stints landed inside the forecast range. A good range holds about {.8 * n:.0f}.</p>"
     if top:
         tp = [_parse(t["plan"]) for t in top]
         stops = [len(p) - 1 for p in tp]
@@ -680,11 +713,11 @@ long runs from that weekend's practice.</p>""")
     verdict += '<p class="note">One race proves little. The next forecast appears here after the last practice session of the next race.</p>'
     letters = lambda p: "".join(f'<span style="width:{100 * n / total:.2f}%;background:{COLOUR.get(c, OTHER)}">{c}{n}</span>'
                                 for c, n in _parse(p))
-    plans = "".join(f'<div class="r"><span>{t["position"]}. {t["driver"]}</span><div class="bar">{letters(t["plan"])}</div></div>' for t in top)
+    plans = "".join(f'<div class="r"><span>{t["position"]}. {undercut.NAMES.get(t["driver"], t["driver"])}</span><div class="bar">{letters(t["plan"])}</div></div>' for t in top)
     seen = {c for t in top for c, _ in _parse(t["plan"])}
     key = ", ".join(f"{k} {v}" for k, v in NAME_LETTER.items() if k in seen)
     top_html = "" if not top else _fold("What the top 10 ran", f'<p class="note" style="margin:0">Tyre and laps on each set: {key}.</p><div class="grid10">{plans}</div>')
-    misses = _fold("How far off each tyre was", f"""<table class="small"><tr><th scope="col">Tyre</th><th scope="col">Clean stints</th><th scope="col">Typical miss, 20 laps</th><th scope="col">Inside the range</th></tr>{rows}</table>
+    misses = _fold("How far off each tyre was", f"""<table class="small"><tr><th scope="col">Tyre</th><th scope="col">Clean stints</th><th scope="col">Typical miss, s a lap at 20 laps</th><th scope="col">Inside the range</th></tr>{rows}</table>
 <p class="note">A compound with only one or two clean stints says little either way.</p>""")
     return head + f"""
 <div class="under"><h3>What happened</h3>
@@ -693,7 +726,7 @@ long runs from that weekend's practice.</p>""")
 </section>"""
 
 
-def _home(races: int, typical: float) -> str:
+def _home(races: int, typical: float, stop: float) -> str:
     """The opening view: two tyres roll one lap, and the old one is still short of the line when the new one gets there."""
     asks = [("wear", "Which tracks wear tyres most?"), ("undercut", "Does stopping early work?"), ("replay", "Can my model match the teams?")]
     links = "".join(f'<a href="#{h}">{q}</a>' for h, q in asks)
@@ -701,11 +734,11 @@ def _home(races: int, typical: float) -> str:
             '<circle cx="30" cy="30" r="14" fill="#59626a"/><path d="M30,17V43M18.7,23.5L41.3,36.5M18.7,36.5L41.3,23.5" stroke="#1d2226" stroke-width="3"/></svg>')
     return f"""<div class="panel on" id="home"><section id="start">
 <h2 class="hero">When should an F1 car change tyres?</h2>
-<p class="line">Old tyres are slower. Stops cost time too. I studied {races} races.</p>
+<p class="line">Old tyres are slower, but a stop costs about {stop:.0f} seconds. I studied {races} races.</p>
 <div class="wait" role="img" aria-label="One lap on new tyres and one on tyres 20 laps old: at a typical track the old set is {typical:.1f} seconds slower">
 <p>New tyres</p><div class="lane1"><div class="go new">{tyre}</div></div>
 <p>20 laps old</p><div class="lane1"><div class="gap"><b>{typical:.1f} s a lap</b></div><div class="go old">{tyre}</div></div>
-<p class="note cap">Time lost at a typical track. Gap not to scale.</p></div>
+<p class="note cap">Time lost at a typical track. The gap is drawn larger than it is.</p></div>
 <nav class="asks" aria-label="Start here">{links}</nav>
 </section></div>"""
 
@@ -733,8 +766,8 @@ def build() -> str:
         ("Practice data in the pit plans", "Trade-off", "Plans pit when winners do, but the lap-time model calls them slower."),
         ("Capping stints at what teams have run", "Trade-off", "Plans look more like the winners', and slower to the model."),
         ("Weighting practice sessions differently", "No change", "About a thousandth of a second."),
-        ("Stopping early for a safety car", "Kept", f"If a safety car or VSC is out within {SC_WINDOW} laps of a planned stop, stop then. "
-         f"Chosen on 2021 to 2023; on 2024 to 2026 it was {_ci_words(rp_ci['SC rule on top of the model plan'])} than the plain plan."),
+        ("Stopping under a safety car", "Kept", f"If a safety car (or a virtual one) is out in the {SC_WINDOW} laps before a planned stop, stop then. "
+         f"Chosen on 2021 to 2023; on 2024 to 2026 it was {_ci_words(rp_ci['SC rule on top of the model plan'])} than my plan without it. Against the teams' plans it isn't proven."),
         ("Letting the replayed car close up behind a safety car", "Not adopted", "It's what the real field does, but on 2023 it made the "
          "replay more optimistic about every plan rather than more accurate."),
         ("Tyre-life limits from when teams pitted", "Didn't help", "Capping stints at the age most earlier stints there had reached "
@@ -743,8 +776,12 @@ def build() -> str:
         ("Pirelli's track ratings", "Not tested", "Only two seasons exist in a usable form, too few to test fairly."),
         ("Wet races", "Not tested", "Too few: about one or two a season. Intermediates barely wear anyway; the drying track matters more."),
     ]
+    brief = {"This weekend's practice long runs": f"Friday's long runs cut the miss from {st['err']['track_history']:.2f} to {st['err']['weekend']:.2f} s.",
+             "One more season of history (2018)": "Forecasts about the same, but pit plans lost less time.",
+             "Stopping under a safety car": f"{abs(rp_ci['SC rule on top of the model plan']['estimate']):.2f} places {'better' if rp_ci['SC rule on top of the model plan']['estimate'] > 0 else 'worse'} than my plan without it. Promising, not proven."}
     row = lambda a, b, c: f'<tr><th scope="row">{a}</th><td><span class="verdict">{b}.</span>{c}</td></tr>'
-    idea_rows = "".join(row(*i) for i in ideas if i[1] == "Kept")
+    idea_rows = "".join(row(a, b, brief.get(a, c)) for a, b, c in ideas if b == "Kept")
+    kept_rows = "".join(row(*i) for i in ideas if i[1] == "Kept")
     other_rows = "".join(row(*i) for i in ideas if i[1] != "Kept")
     n_other = sum(i[1] != "Kept" for i in ideas)
     track_wear, typical = wear_by_track()
@@ -752,12 +789,14 @@ def build() -> str:
     gained = rp_ci["model plan vs team's plan (same replay)"]
     level = gained["95% interval"][0] < 0 < gained["95% interval"][1]
     finish = _rows([("Teams' own plans", rp["average finish, team's real plan"], False), ("My model's plans", rp["average finish, model plan"], True),
-                    ("Plus stops under safety cars", rp["average finish, model plan + safety-car rule"], True)], 6, "")
+                    ("Model + safety-car stops", rp["average finish, model plan + safety-car rule"], True)], 6, "")
+    (y0, a0, n0), (y1, a1, n1) = st["winner_softs"][0], st["winner_softs"][-1]
+    soft_trend = f" Winners are using softs more: {a0} of {n0} races in {y0}, {a1} of {n1} in {y1}." if a1 / n1 > a0 / n0 + .1 else ""
     softs = _rows([("My model's plans", 100 * sg["plan uses soft"], True), ("Race winners", 100 * sg["winner used soft"], False)], 100, "%", 0)
     body = f"""
 <div class="wrap">
 <header class="top"><span><a class="name" href="#start">F1 Tyre Degradation</a> <a class="by" href="https://hughod.com/">by Hugh O'Donnell</a></span>
-<a href="{REPO}">Code<span class="wide"> on GitHub</span></a></header>
+<a href="{REPO}">Code<span class="wide">&nbsp;on GitHub</span></a></header>
 <h1>A model of F1 tyre wear and when to stop</h1>
 
 <nav class="tabbar" aria-label="Parts of this page"><div class="tabs">
@@ -766,16 +805,18 @@ def build() -> str:
 <main>
 <noscript><p class="note" style="margin-top:16px">The interactive charts need JavaScript. Everything else is below.</p></noscript>
 
-{_home(st["races"], typical)}
+{_home(st["races"], typical, st["stop"])}
 
 <div class="panel" id="tracks">
 {track_wear}
 <section id="explorer">
-{_lead("What was forecast, and what happened", 'Solid: fitted to the race. Dashed: forecast. <span id="span"></span>',
+{_lead("What was forecast, and what happened", 'Seconds a lap lost as tyres age. Solid: what happened. Dashed: my forecast. <span id="span"></span>',
        '<svg id="curves" class="chart" viewBox="0 0 720 380" role="img" aria-label="Wear curves for the chosen track"></svg>',
        '<label class="trackselect" style="margin:16px 0 0"><span class="note">Track</span> <select id="trackselect"></select></label>')}
 <div id="side" class="side" aria-live="polite"></div>
-<div class="folds">{_fold("How to read this chart", """<p>Seconds a lap slower than a new tyre, with fuel burn and each driver's pace taken out.
+<div class="folds">{_fold("Soft, medium and hard: why softs look so tough", """<p>Every race has three kinds of dry tyre. Softer rubber grips better and should wear out sooner.
+In race data softs often seem to last as well as the others, most likely because drivers nurse them. Teams also don't use every tyre enough at every track to measure it.</p>""")}
+{_fold("How to read this chart", """<p>Seconds a lap slower than a new tyre, with fuel burn and each driver's pace taken out.
 What happened was fitted on the race itself. A compound with too few clean laps in the race has only its forecast drawn.
 These forecasts and pit plans use earlier races only,
 not that weekend's practice, so they can differ from the forecast saved before the latest race.</p>""")}</div>
@@ -789,8 +830,8 @@ not that weekend's practice, so they can differ from the forecast saved before t
 <div class="panel" id="plans">
 <section id="replay">
 {_lead("The model's pit plans finish about level with the teams'" if level else "The model's pit plans against the teams'",
-       f"Average finishing place over {rp['races']} replayed races. Lower is better.", finish)}
-<div class="under"><p>Stopping under safety cars looks promising, not proven.</p></div>
+       f"Average finish for drivers who made the real top 10, over {rp['races']} replayed races. Lower is better.", finish)}
+<div class="under"><p>Stopping while a safety car slows the field looks promising, not proven. <a href="#explorer">See the plans at one track</a></p></div>
 <div class="folds">
 {_fold("How the replay works", f"""<p>For every top-10 finisher in {rp['races']} dry races from 2024 to 2026, I re-ran their race lap by lap with a different plan,
 while the other 19 cars drove exactly as they really did. Catching the car ahead isn't enough to pass it: the replayed car needs
@@ -798,7 +839,7 @@ the pace advantage that real passes at that track have needed, learned only from
 the advantage Bahrain does.</p>""")}
 {_fold("The results in full", f"""<p>The model's pre-race plan averaged {rp["average finish, model plan"]:.2f}, against
 {rp["average finish, team's real plan"]:.2f} with the team's own plan replayed the same way: {_ci_words(rp_ci["model plan vs team's plan (same replay)"])}.</p>
-<p>The safety-car rule: if a safety car or VSC is out within {SC_WINDOW} laps of a planned stop, stop then. It averaged {rp["average finish, model plan + safety-car rule"]:.2f}.
+<p>The safety-car rule: if a safety car (or a virtual one) is out in the {SC_WINDOW} laps before a planned stop, stop then. It averaged {rp["average finish, model plan + safety-car rule"]:.2f}.
 Against the team's plan: {_ci_words(rp_ci["model + SC rule vs team's plan (same replay)"])}.
 The rule changed the outcome in {rp["races where the SC rule changed the plan"]} of {rp["races"]} races.</p>
 <p><b>Read the model as level with the teams, and the safety-car rule as promising, not proven.</b></p>
@@ -814,9 +855,9 @@ which is how much any plan of this kind is flattered.</li></ul>""")}
 </section>
 
 <section id="strategy">
-{_lead("The model likes soft tyres more than winners do", f"Share using softs, over {sg['dry races']} dry races from 2024 to 2026.", softs)}
+{_lead("The model likes soft tyres more than winners do", f"Share using softs, the tyre with the most grip, over {sg['dry races']} dry races from 2024 to 2026.", softs)}
 <div class="under"><p>The choice is usually close: where a plan uses softs, it beats the best plan without them by
-a median of {sg['when the plan uses softs, faster than the best plan without them by, median s']:.1f} s over the whole race.</p></div>
+a median of {sg['when the plan uses softs, faster than the best plan without them by, median s']:.1f} s over the whole race.{soft_trend}</p></div>
 <div class="folds">
 {_fold("Do the plans stop as often as winners?", f"""<p>For each race I took the fastest one or two-stop plan under the pre-race forecast and scored it on how
 the tyres really wore that day. These plans, and the replay above, use earlier races only, not that weekend's practice.</p>
@@ -836,11 +877,11 @@ A model built on lap times alone can't settle that argument, so I scored the pla
 
 <div class="panel" id="results">
 <section id="forecast">
-{_lead(f"My forecasts miss by {st['err']['weekend']:.2f}&nbsp;s over 20 laps",
-       "Average miss in the time lost to tyre wear. Shorter is better.", _error_bars(st))}
+{_lead(f"My forecasts miss by {st['err']['weekend']:.2f}&nbsp;s a lap",
+       f"The average miss in lap time on tyres 20 laps old. Ignoring wear misses by {st['err']['fuel_only']:.2f} s.", _error_bars(st))}
 <div class="folds">
-{_fold("How I tested it", f"""<p>For {st['stints']:,} stints from the 2024 to 2026 seasons, I forecast how much time each would lose using only earlier races and
-that weekend's practice, then compared with what happened. The error above is for a 20-lap stint. The last row is
+{_fold("How I tested it", f"""<p>For {st['stints']:,} stints from the 2024 to 2026 seasons, I forecast how much slower each would get using only earlier races and
+that weekend's practice, then compared with what happened. The miss is in seconds a lap at the end of a 20-lap stint. The last row is
 fitted on the race itself, so it isn't a forecast.</p>""")}
 {_fold("Why it can't reach zero", f"""<p>Modelling wear at all is most of the gain. About {st['floor']:.2f} s of the miss is the part nobody can forecast: two stints from the same race,
 on the same compound and at the same tyre ages still differ by that much, from traffic and from how each driver managed the tyres.
@@ -875,7 +916,8 @@ earlier races alone, on 2024 to 2026, seasons the model never saw while it was b
 <h2>Of {len(ideas)} ideas, {len(ideas) - n_other} made it in</h2>
 <p class="read line" style="margin-bottom:18px">Those I could test were tuned on seasons up to 2023, then checked on 2024 to 2026.</p>
 <table>{idea_rows}</table>
-<div class="folds">{_fold(f"The {n_other} that didn't", f"<table>{other_rows}</table>", True)}</div>
+<div class="folds">{_fold("More on what made it in", f"<table>{kept_rows}</table>", True)}
+{_fold(f"The {n_other} that didn't", f"<table>{other_rows}</table>", True)}</div>
 </section>
 </div>
 

@@ -4,7 +4,7 @@
 
 Forecasting how much time each F1 stint will lose to tyre wear, before the race, from earlier races and that weekend's practice; then testing the pit plans those forecasts lead to. Every setting was chosen on seasons up to 2023 and scored on 2024-2026.
 
-- **Forecasts miss by 0.95 s per 20-lap stint** on 1,702 stints from 2024-26, against 1.48 s if tyre wear is ignored. Most of what's left is noise no forecast can remove.
+- **Forecasts miss by 0.95 s a lap on tyres 20 laps old** on 1,702 stints from 2024-26, against 1.48 s if tyre wear is ignored. Most of what's left is noise no forecast can remove.
 - **Pit plans pick the same number of stops as the best plan in hindsight in 83% of dry races**, but use the soft tyre far more often than winners do (71% of plans against 30%).
 - **Replaying real races with overtaking, the model's plans finish level with the teams' own** (average 5.59 vs 5.58 for top-10 finishers). A safety-car rule adds about 0.3 places to the model's plans, which is promising but doesn't clearly beat the teams yet.
 - **Pitting before a rival works about half the time:** the car behind got ahead in 49% of 406 undercuts since 2018, against 22% when the car in front stopped first. The gap, how long the rival waits and tyre wear decide it.

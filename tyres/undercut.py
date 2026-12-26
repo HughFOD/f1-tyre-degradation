@@ -126,7 +126,9 @@ CSS = r"""
 .uc-pick button[aria-pressed=true]{color:var(--asphalt);background:var(--chalk);border-color:var(--chalk)}
 #attempts select{font:600 1rem var(--wide);color:var(--chalk);background:var(--kerb);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-height:44px;max-width:100%}
 #attempts .chart circle{cursor:pointer}
-#attempts .side select{width:100%;margin:4px 0 18px}
+#attempts .side{margin:0}#attempts .side select{width:100%;margin:4px 0 6px}#attempts .step{display:flex;gap:6px;margin:0 0 14px}@media(min-width:861px){#attempts .explorer{grid-template-columns:minmax(0,1fr) 350px}}
+#attempts .step button{flex:1;min-height:44px;font:600 .95rem var(--wide);color:var(--chalk);background:var(--kerb);border:1px solid var(--line);border-radius:4px;cursor:pointer}
+#uc-count{font-size:1.15rem;margin:0}#attempts .legend{margin:4px 0 14px}@media(max-width:860px){#attempts .explorer{gap:12px}}
 #attempts dl{margin:0 0 12px}
 #attempts dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 #attempts dt{color:var(--dust)}#attempts dd{margin:0;white-space:nowrap}
@@ -156,30 +158,33 @@ function plot(){
   for(let g=0;g<=3;g++) el('text',{x:x(g),y:H-Bm+22,'text-anchor':g===3?'end':'middle'},S).textContent=g+' s';
   el('text',{x:(L+W-R)/2,y:H-6,'text-anchor':'middle'},S).textContent='Gap before the first stop';
   el('text',{x:0,y:14},S).textContent='Gained on fresh tyres';
-  el('line',{x1:x(0),y1:y(0),x2:x(3),y2:y(3),stroke:'var(--chalk)','stroke-width':2,'stroke-dasharray':'7 6'},S);
-  for(const b of list){ const on=b===cur;
+  const line=()=>el('line',{x1:x(0),y1:y(0),x2:x(3),y2:y(3),stroke:'var(--chalk)','stroke-width':2,'stroke-dasharray':'7 6','pointer-events':'none'},S);
+  for(const b of [...list.filter(b=>b!==cur),...list.filter(b=>b===cur)]){ const on=b===cur; if(on) line();      // the line and the chosen dot stay on top
     const c=el('circle',{cx:x(b[5]),cy:y(b[7]),r:on?8:4.5,fill:b[9]?'var(--model)':'var(--asphalt)','fill-opacity':b[9]?.85:.6,stroke:on?'var(--chalk)':b[9]?'var(--asphalt)':'var(--dust)','stroke-width':on?3:1.5},S);
     el('title',{},c).textContent=label(b)+(b[9]?' (worked)':" (didn't work)"); }
+  if(!list.includes(cur)) line();
   S.onclick=e=>{ const r=S.getBoundingClientRect(), k=W/r.width, px=(e.clientX-r.left)*k, py=(e.clientY-r.top)*k; let best=null,bd=24*24;
     for(const b of list){ const q=(x(b[5])-px)**2+(y(b[7])-py)**2; if(q<bd){bd=q;best=b;} } if(best) show(best); };
   const n=list.length, w=list.filter(b=>b[9]).length;
-  document.getElementById('uc-count').textContent=n?`${w} of ${n} worked (${Math.round(100*w/n)}%)${n<10?'. Too few to read much into.':'.'}`:'No attempts match.';
+  document.getElementById('uc-count').textContent=n?`${trk.value||'All tracks'}: ${w} of ${n} worked (${Math.round(100*w/n)}%)${n<10?'. Too few to read much into.':'.'}`:'No attempts match. Try "Any time".';
 }
 function fill(){ const l=shown().slice().sort((a,b)=>label(a)<label(b)?-1:1); who.innerHTML='';
-  l.forEach(b=>{const o=document.createElement('option');o.value=B.indexOf(b);o.textContent=`${b[0]} ${b[1]}: ${b[2]} on ${b[3]}, lap ${b[4]}`;who.appendChild(o);});
-  if(!l.includes(cur)) cur=l[0]||null; if(cur) who.value=B.indexOf(cur); }
+  l.forEach(b=>{const o=document.createElement('option');o.value=B.indexOf(b);o.textContent=`${b[0]} ${b[1]}: ${nm(b[2])} on ${nm(b[3])}, lap ${b[4]}`;who.appendChild(o);});
+  if(!l.includes(cur)) cur=l[0]||null; document.getElementById('uc-aside').hidden=!l.length; if(cur) who.value=B.indexOf(cur); }
 function show(b){ cur=b; if(b) who.value=B.indexOf(b); plot(); if(!b){side.innerHTML='';return;}
   const net=b[7]+b[8]-b[5], C=nm(b[2]), D=nm(b[3]);
-  side.innerHTML=`<p>${C} stopped on lap ${b[4]}. ${D} answered ${b[6]===1?'on the next lap':b[6]+' laps later'}.</p><dl>
+  side.innerHTML=`<p>${b[0]} ${b[1]}: ${C} stopped on lap ${b[4]}. ${D} answered ${b[6]===1?'on the next lap':b[6]+' laps later'}.</p><dl>
   <div><dt>Gap to make up</dt><dd class="num">${f1(b[5])}</dd></div>
   <div><dt>Fresh tyres ${b[7]>=0?'gained':'lost'}</dt><dd class="num">${f1(b[7])}</dd></div>
-  <div><dt>The stops ${b[8]>=0?'gained':'lost'}</dt><dd class="num">${f1(b[8])}</dd></div>
+  <div><dt>${b[8]>=0?'Quicker stop gained':'Slower stop lost'}</dt><dd class="num">${f1(b[8])}</dd></div>
   <div><dt><b>${C} came out</b></dt><dd class="num">${f1(net)} ${net>0?'ahead':'behind'}</dd></div></dl>`; }
 function refresh(){ fill(); show(cur); }
 [...new Set(B.map(b=>b[0]))].sort().forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;trk.appendChild(o);});
 document.querySelectorAll('.uc-pick button').forEach(b=>b.addEventListener('click',()=>{ wait=b.dataset.wait;
   document.querySelectorAll('.uc-pick button').forEach(o=>o.setAttribute('aria-pressed',o===b)); refresh(); }));
 trk.addEventListener('change',refresh); who.addEventListener('change',()=>show(B[+who.value]));
+const step=k=>{ const n=who.options.length; if(n){ who.selectedIndex=(who.selectedIndex+k+n)%n; show(B[+who.value]); } };
+document.getElementById('uc-prev').addEventListener('click',()=>step(-1)); document.getElementById('uc-next').addEventListener('click',()=>step(1));
 cur=B.find(b=>b[0]==='Austin'&&b[1]===2021&&b[2]==='VER')||B[0]; refresh();
 window.drawUndercut=plot;      // the tabs redraw it when it comes into view
 let rt; window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(plot,150);});
@@ -214,7 +219,7 @@ def section(place, lead, fold) -> str:
     opening = '<div class="gaps">' + "".join(
         f'<div class="g"><div class="p">' + "".join(f'<div><b class="num">{100 * v:.0f}%</b><span style="height:{100 * v / .85:.1f}%"></span></div>' for v in (a, b))
         + f'</div><div class="n">{n} behind</div></div>' for n, a, b in pairs) + "</div>"
-    key = '<div class="key2"><span><i></i>Stopped first</span><span><i class="o"></i>Stopped second</span></div>'
+    key = '<div class="key2"><span><i></i>Car behind stopped first</span><span><i class="o"></i>Car in front stopped first</span></div>'
 
     lo, hi = -1.0, 3.0
     at = lambda v: 100 * (min(max(v, lo), hi) - lo) / (hi - lo)
@@ -227,25 +232,29 @@ def section(place, lead, fold) -> str:
     nxt, late = s["worked by gap, answered next lap"], s["worked by gap, answered after 2-5 laps"]
     return f"""
 <section id="undercut">
-{lead("Pitting early works best when you're right behind", "The undercut: how often the car behind got ahead, by who stopped first.", opening, key)}
+{lead("Pitting early works best when you're right behind", "Stopping before the car ahead is called the undercut. The bars show how often the car behind got ahead.", opening, key)}
 <div class="under"><p>Teams choose when to try this, so the gap isn't all caused by stopping early.</p></div>
+<div class="folds">{fold("How often it works overall", f"""<p>The undercut worked <b>{pc(w['chaser first'])}</b> of the time in {w['chaser first']['n']} attempts
+since 2018 (95% interval {rng(w['chaser first'])}), against {pc(w['leader first'])} when the car in front stopped first ({rng(w['leader first'])}).</p>""")}</div>
 </section>
 <section id="attempts">
 <h2>{"Overall, about half of attempts worked" if .45 < w["chaser first"]["value"] < .55 else "Every attempt since 2018"}</h2>
-<p class="read line" style="margin-bottom:18px">Each dot is one attempt since 2018. Above the dashed line, fresh tyres gained more than the gap, so the move should work.</p>
-<div class="uc-pick"><span class="note">Rival answered</span><div class="seg" role="group" aria-label="How soon the rival stopped">
+<p class="read line" style="margin-bottom:18px">Each dot is one attempt since 2018. Above the dashed line, fresh tyres gained more than the gap, so the move should work. Pick a track to see how often it worked there.</p>
+<div class="uc-pick"><span class="note">Car in front stopped</span><div class="seg" role="group" aria-label="How soon the rival stopped">
 <button type="button" data-wait="all" aria-pressed="true">Any time</button><button type="button" data-wait="1" aria-pressed="false">Next lap</button><button type="button" data-wait="2" aria-pressed="false">2 to 5 laps later</button></div>
 <label><span class="note" style="margin-right:8px">Track</span> <select id="uc-track"><option value="">All tracks</option></select></label></div>
+<p id="uc-count" class="num" aria-live="polite"></p>
+<div class="legend"><span><span class="uc-key"></span>Worked</span><span><span class="uc-key no"></span>Didn't work</span><span><i class="dash" style="border-color:var(--chalk)"></i>Break-even on tyres alone</span></div>
 <div class="explorer">
 <figure style="margin:0"><svg id="uc" class="chart" viewBox="0 0 720 460" role="img" aria-label="Every undercut attempt: gap before the stop against time gained on fresh tyres"></svg>
-<div class="legend"><span><span class="uc-key"></span>Worked</span><span><span class="uc-key no"></span>Didn't work</span><span><i class="dash" style="border-color:var(--chalk)"></i>Break-even on tyres alone</span></div>
-<figcaption class="note" style="margin-top:8px"><b id="uc-count" aria-live="polite"></b> The chart leaves out {w['chaser first']['n'] - st['attempts']} of the {w['chaser first']['n']} attempts, those with a stop or stint over 15 s off normal, such as damage or a spin. Dots beyond the scale sit at its edge.</figcaption></figure>
-<aside class="side"><label class="note" for="uc-who">Pick an attempt, or tap a dot</label><select id="uc-who"></select><div id="uc-side" aria-live="polite"></div></aside>
+</figure>
+<aside class="side" id="uc-aside"><label class="note" for="uc-who">Pick an attempt, or a dot</label>
+<select id="uc-who"></select>
+<div class="step"><button type="button" id="uc-prev">Previous</button><button type="button" id="uc-next">Next</button></div><div id="uc-side" aria-live="polite"></div></aside>
 </div>
+<p class="note" style="margin-top:14px">The chart leaves out {w['chaser first']['n'] - st['attempts']} of the {w['chaser first']['n']} attempts, those with a stop or stint over 15 s off normal, such as damage or a spin. Dots beyond the scale sit at its edge.</p>
 
 <div class="folds">
-{fold("All gaps together", f"""<p>Stopping first is called the undercut. It worked <b>{pc(w['chaser first'])}</b> of the time in {w['chaser first']['n']} attempts
-since 2018 (95% interval {rng(w['chaser first'])}), against {pc(w['leader first'])} when the car in front stopped first ({rng(w['leader first'])}).</p>""")}
 {fold("Some tracks reward it more", f"""<p class="note">Seconds gained on fresh tyres for each lap the rival waits. Lines are 95% intervals; the upright line is zero.</p>
 {rows}
 <p class="note" style="margin-top:12px">Tracks with at least 10 attempts over 3 races. Most have only 10 to 25, so read the lines, not just the dots.
