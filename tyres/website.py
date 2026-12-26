@@ -128,6 +128,7 @@ border:7px solid;font:800 .85rem var(--wide);font-stretch:112%;background:var(--
 .bar{display:flex;height:18px;border-radius:3px;overflow:hidden;background:var(--kerb)}
 .bar span{display:block;height:100%;border-right:2px solid var(--asphalt)}
 .bar span:last-child{border-right:0}
+.side .bar{height:32px}.side .bar span{color:#14171a;font-weight:700;font-size:.86rem;line-height:32px;padding-left:7px;white-space:nowrap;overflow:hidden}
 .bar span,.rows .t span,.cols span,.gaps span,.gap,.uc-row .t *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .note{font-size:.92rem;color:var(--dust)}
 
@@ -286,8 +287,9 @@ function average(c){
 }
 function draw(t){
   const svg=document.getElementById('curves'); svg.innerHTML='';
-  const W=Math.max(300, Math.round(svg.parentNode.clientWidth||720)), H=W<560?Math.round(W*0.78):440, L=46,R=W<560?70:86,T=14,B=44;
+  const W=Math.max(300, Math.round(svg.parentNode.clientWidth||720)), H=W<560?Math.round(W*0.78):440, L=46,R=W<560?70:86,T=36,B=44;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  el('text',{x:0,y:13},svg).textContent='Seconds a lap lost';
   const series=[];
   if(!t) for(const c of COMP){ const m=average(c); if(m) series.push({c,kind:'forecast',pts:m.forecast},{c,kind:'actual',pts:m.actual}); }
   if(t) for(const c of COMP){
@@ -357,8 +359,9 @@ function side(t){
   if(t.no_softs) rows.splice(1,0,[`Best without softs, forecast ${t.no_softs.slower_by.toFixed(1)} s slower`,t.no_softs.plan]);
   for(const [label,plan] of rows){
     const d=document.createElement('div'); d.className='plan';
-    d.innerHTML=`<div class="who"><b>${label}</b>${words(plan)}</div>`;
-    d.appendChild(bar(plan, t.laps)); box.appendChild(d);
+    d.innerHTML=`<div class="who"><b>${label}</b>${words(plan)}</div>`; const s=bar(plan, t.laps), sets=plan.split(' > '); s.setAttribute('role','img'); s.setAttribute('aria-label',words(plan));
+    sets.forEach((q,i)=>{ const n=q.slice(1), k=n/t.laps, name={S:'Soft',M:'Medium',H:'Hard'}[q[0]]; s.children[i].textContent=k>.33?`${name}, ${n} laps`:k>.21?`${name} ${n}`:k>.07?n:''; });
+    d.appendChild(s); box.appendChild(d);
   }
 }
 // one race in a sentence: what 20-lap-old tyres cost, weighted by the clean laps each tyre ran, against the forecast
@@ -366,13 +369,15 @@ function verdict(t){
   const c=COMP.filter(k=>t.clean_laps[k]>=100), n=c.reduce((s,k)=>s+t.clean_laps[k],0); if(!n) return null;
   const at=p=>c.reduce((s,k)=>s+t.clean_laps[k]*curve(p,k)[20][1],0)/n, a=at(t.actual), f=at(t.forecast), d=a-f;
   return {head:Math.abs(d)<.3?'tyres wore about as forecast':d>0?'tyres wore faster than forecast':'tyres wore less than forecast',
-    line:`After 20 laps they cost ${a.toFixed(1)} s a lap. I forecast ${f.toFixed(1)} s. ${c.length<3?'A tyre with no solid line ran too few clean laps.':''}`};
+    few:c.length<3, line:`After 20 laps on a set they cost ${a.toFixed(1)} s a lap. I forecast ${f.toFixed(1)} s.`};
 }
 function pick(i){
   current=i; const v=DATA[i]&&verdict(DATA[i]);
   document.querySelectorAll('[data-track]').forEach(a=>a.classList.toggle('on',!!DATA[i]&&a.dataset.track===DATA[i].track));
-  const h=document.querySelector('#explorer h2'); h.dataset.all=h.dataset.all||h.textContent; h.textContent=DATA[i]?`${DATA[i].track} ${DATA[i].year}: ${v?v.head:'how each tyre wore'}`:h.dataset.all;
-  document.getElementById('span').textContent=DATA[i]?(v?v.line:'Too few clean laps to measure what happened.'):`Don't rank the tyres here: each averages different tracks (${COMP.map(c=>`${c.toLowerCase()} ${DATA.filter(t=>t.clean_laps[c]>=100).length}`).join(', ')}).`;
+  const h=document.querySelector('#explorer h2'), all=DATA.map(verdict).filter(Boolean), near=all.filter(x=>x.head.includes('about')).length, none=DATA.filter(t=>!verdict(t)).map(t=>t.track);
+  h.dataset.all=`Tyres wore about as forecast at ${near} of ${all.length} tracks`; h.textContent=DATA[i]?`${DATA[i].track} ${DATA[i].year}: ${v?v.head:'how each tyre wore'}`:h.dataset.all;
+  document.getElementById('span').textContent=DATA[i]?(v?v.line:'Too few clean laps to measure what happened.'):`"About" means within 0.3 s a lap after 20 laps on a set. They wore faster at ${all.filter(x=>x.head.includes('faster')).length} and less at ${all.filter(x=>x.head.includes('less')).length}.${none.length?` ${none.join(' and ')} had too few clean laps to tell.`:''}`;
+  document.getElementById('few').textContent=!DATA[i]?`The chart averages the latest race at each track. Each tyre covers different tracks (${COMP.map(c=>`${c.toLowerCase()} ${DATA.filter(t=>t.clean_laps[c]>=100).length}`).join(', ')}), so don't rank one against another.`:!v||v.few?'A tyre with no solid line ran too few clean laps to measure.':'';
   sel.value=String(i);
   draw(DATA[i]); side(DATA[i]);        // -1, all tracks, has no entry
 }
@@ -810,8 +815,8 @@ def build() -> str:
 <div class="panel" id="tracks">
 {track_wear}
 <section id="explorer">
-{_lead("What was forecast, and what happened", 'Seconds a lap lost as tyres age. Solid: what happened. Dashed: my forecast. <span id="span"></span>',
-       '<svg id="curves" class="chart" viewBox="0 0 720 380" role="img" aria-label="Wear curves for the chosen track"></svg>',
+{_lead("What was forecast, and what happened", '<span id="span"></span>',
+       '<p id="few" class="note" style="margin:0 0 10px"></p><div class="legend" style="margin:0 0 12px"><span><i style="border-color:var(--chalk)"></i>What happened</span><span><i class="dash" style="border-color:var(--chalk)"></i>My forecast</span></div><svg id="curves" class="chart" viewBox="0 0 720 380" role="img" aria-label="Wear curves for the chosen track"></svg>',
        '<label class="trackselect" style="margin:16px 0 0"><span class="note">Track</span> <select id="trackselect"></select></label>')}
 <div id="side" class="side" aria-live="polite"></div>
 <div class="folds">{_fold("Soft, medium and hard: why softs look so tough", """<p>Every race has three kinds of dry tyre. Softer rubber grips better and should wear out sooner.

@@ -239,7 +239,7 @@ since 2018 (95% interval {rng(w['chaser first'])}), against {pc(w['leader first'
 </section>
 <section id="attempts">
 <h2>{"Overall, about half of attempts worked" if .45 < w["chaser first"]["value"] < .55 else "Every attempt since 2018"}</h2>
-<p class="read line" style="margin-bottom:18px">Each dot is one attempt since 2018. Above the dashed line, fresh tyres gained more than the gap, so the move should work. Pick a track to see how often it worked there.</p>
+<p class="read line" style="margin-bottom:18px">Each dot is one attempt since 2018 to get ahead by stopping first. Above the dashed line, fresh tyres gained more than the gap, so the move should work. Pick a track to see how often it worked there.</p>
 <div class="uc-pick"><span class="note">Car in front stopped</span><div class="seg" role="group" aria-label="How soon the rival stopped">
 <button type="button" data-wait="all" aria-pressed="true">Any time</button><button type="button" data-wait="1" aria-pressed="false">Next lap</button><button type="button" data-wait="2" aria-pressed="false">2 to 5 laps later</button></div>
 <label><span class="note" style="margin-right:8px">Track</span> <select id="uc-track"><option value="">All tracks</option></select></label></div>
